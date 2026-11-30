@@ -55,6 +55,8 @@ export function isEmpty(value: unknown): boolean {
   if (Array.isArray(value)) return value.length === 0 || value.every(isEmpty)
   // Immagine vuota: Storyblok a volte manda solo { fieldtype: 'asset', meta_data: {} },
   // senza filename. Va trattata come vuota, altrimenti copre la foto dell'alias.
+  // Anche {} (immagine svuotata via API) è vuota
+  if (typeof value === 'object' && Object.keys(value).length === 0) return true
   if (typeof value === 'object' && ('filename' in value || (value as { fieldtype?: string }).fieldtype === 'asset')) {
     return !(value as { filename?: string }).filename
   }
