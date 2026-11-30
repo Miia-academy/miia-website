@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { redirectCorsi } from './config/corsi'
+import { redirectVecchi } from './config/redirect-vecchi'
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -26,6 +27,8 @@ const nextConfig: NextConfig = {
     return [
       // Pagine corso spostate sotto corsi/ con il nome nuovo (config/corsi.ts)
       ...redirectCorsi(),
+      // Indirizzi del sito precedente ancora in Google (config/redirect-vecchi.ts)
+      ...redirectVecchi(),
       // Basic redirect
       // {
       //   source: '/',
