@@ -6,7 +6,7 @@ import { compiler } from 'markdown-to-jsx'
 import { Image as HeroImage } from '@components/ui/image'
 import { responsiveImage } from '@modules/images'
 import NextLink from 'next/link'
-import { useRouter } from 'next/router'
+import { useGoBack } from '@modules/navigation'
 import { Typography } from './typography'
 import { getLongDate, parentPath } from '@modules/formats'
 import { HideMobile } from '@components/hide-mobile'
@@ -17,19 +17,9 @@ interface ArticleProps {
 }
 
 export default function Article({ blok, fullSlug }: ArticleProps) {
-  const router = useRouter()
   const backHref = fullSlug ? parentPath(fullSlug) : '/blog'
   // Coming from another page of the site (a list, maybe filtered): go back to it as it was
-  const goBack = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (typeof document === 'undefined' || window.history.length < 2) return
-    try {
-      if (new URL(document.referrer).origin !== window.location.origin) return
-    } catch {
-      return
-    }
-    event.preventDefault()
-    router.back()
-  }
+  const goBack = useGoBack()
 
   // Tema 'light' per garantire il contrasto sul background scuro dell'Hero
   const heroTypography = Typography({ theme: 'light' })
