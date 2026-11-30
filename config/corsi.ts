@@ -38,7 +38,9 @@ export const SEDI = ['treviso', 'padova', 'bassano'] as const
 export function redirectCorsi() {
   return CORSI.flatMap(({ codice, indirizzo, area }) => [
     { source: `/corsi/${area}/${codice}-:sede(${SEDI.join('|')})`, destination: `/corsi/${indirizzo}/:sede`, permanent: true },
-    { source: `/corsi/${area}/${codice}/:path*`, destination: `/corsi/${indirizzo}/:path*`, permanent: true },
+    // Senza questa regola la pagina del corso finirebbe con "/" e servirebbe un secondo redirect
+    { source: `/corsi/${area}/${codice}`, destination: `/corsi/${indirizzo}`, permanent: true },
+    { source: `/corsi/${area}/${codice}/:path+`, destination: `/corsi/${indirizzo}/:path+`, permanent: true },
     { source: `/iscrizione/${codice}`, destination: `/iscrizione/${indirizzo}`, permanent: true },
   ])
 }
