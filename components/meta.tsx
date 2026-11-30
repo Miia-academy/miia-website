@@ -3,14 +3,21 @@ import { useRouter } from 'next/router'
 import { SITE_NAME, SITE_URL } from '@config/site'
 
 const defaultMeta = {
-  title: 'Made in italy academy, fashion e interior design',
+  title: 'MIIA, corsi di interior design e fashion design',
   description:
-    'Scuola specializzata in corsi di formazione per arredatori, stilisti e modellisti Made in italy',
+    'Corsi di interior design e di moda a Treviso, Padova e Bassano, la sera o il sabato, in classi di dodici persone con un team di docenti.',
   image: `${SITE_URL}/meta-image.jpg`,
   alt: SITE_NAME,
 }
 
 const MAX_DESCRIPTION = 160
+const BRAND = 'MIIA'
+
+/** Title with the brand at the end, unless the editor already wrote it. */
+export function withBrand(title: string): string {
+  if (!title || /\bmiia\b|made in italy academy/i.test(title)) return title
+  return `${title} | ${BRAND}`
+}
 
 interface MetaComponentProps {
   title?: string
@@ -52,7 +59,7 @@ export default function Meta(blok: MetaComponentProps) {
   const router = useRouter()
   const url = canonicalUrl(router?.asPath || '/')
 
-  const metaTitle = plainText(blok?.title) || defaultMeta.title
+  const metaTitle = withBrand(plainText(blok?.title)) || defaultMeta.title
   const metaDescription = shorten(plainText(blok?.description) || defaultMeta.description, MAX_DESCRIPTION)
 
   // Storyblok asset addresses can start with "//"

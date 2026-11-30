@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { canonicalUrl, plainText } from '@components/meta'
+import { canonicalUrl, plainText, withBrand } from '@components/meta'
 import { buildSitemap, storyUrl } from '@modules/sitemap'
 
 describe('canonical address', () => {
@@ -61,5 +61,19 @@ describe('robots.txt', () => {
     expect(robots).toContain('Sitemap: https://miia.it/sitemap.xml')
     expect(robots).toContain('Disallow: /api/')
     expect(robots).toContain('Disallow: /admin')
+  })
+})
+
+describe('withBrand', () => {
+  it('adds the brand when the title has none', () => {
+    expect(withBrand('Corso di interior design a Treviso')).toBe('Corso di interior design a Treviso | MIIA')
+  })
+  it('keeps titles that already name the brand', () => {
+    expect(withBrand('Open day online di interior design | MIIA')).toBe('Open day online di interior design | MIIA')
+    expect(withBrand('Corsi | MIIA Academy')).toBe('Corsi | MIIA Academy')
+    expect(withBrand('Corsi | Made in Italy Academy')).toBe('Corsi | Made in Italy Academy')
+  })
+  it('leaves an empty title empty', () => {
+    expect(withBrand('')).toBe('')
   })
 })
