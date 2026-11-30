@@ -6,6 +6,7 @@ import { compiler } from 'markdown-to-jsx'
 import { Image as HeroImage } from '@components/ui/image'
 import { responsiveImage } from '@modules/images'
 import NextLink from 'next/link'
+import { useGoBack } from '@modules/navigation'
 import { Typography } from './typography'
 import { HideMobile } from '@components/hide-mobile'
 
@@ -30,6 +31,8 @@ function getParentPath(fullSlug?: string): string {
 
 export default function Project({ blok, fullSlug }: ProjectProps) {
   const backUrl = getParentPath(fullSlug)
+  // Coming from another page of the site (an area page, a list): go back to it
+  const goBack = useGoBack()
 
   // Usiamo lo stesso pattern di text.tsx: tema 'light' per la Hero scura
   const heroTypography = Typography({ theme: 'dark' })
@@ -60,6 +63,7 @@ export default function Project({ blok, fullSlug }: ProjectProps) {
         <div className="relative z-20 mx-auto w-full max-w-[1280px] p-6 pt-8">
           <NextLink
             href={backUrl}
+            onClick={goBack}
             className="inline-flex items-center gap-2 text-sm font-medium text-neutral-200 transition-colors hover:text-white"
           >
             <i className="iconoir-arrow-left text-base" />
