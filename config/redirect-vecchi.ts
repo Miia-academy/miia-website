@@ -31,6 +31,12 @@ export function redirectVecchi() {
       destination: `${PROGETTI}/${nuovo}`,
       permanent: true,
     })),
+    // Storie: spostate il 1/12/2026 da /corsi/interior-design/storie a /storie/interior-design
+    { source: '/corsi/interior-design/storie', destination: '/storie', permanent: true },
+    { source: '/corsi/interior-design/storie/:slug', destination: '/storie/interior-design/:slug', permanent: true },
+    // Le cartelle per area non hanno una pagina propria: l'elenco è /storie
+    { source: '/storie/interior-design', destination: '/storie', permanent: true },
+    { source: '/storie/fashion-design', destination: '/storie', permanent: true },
     // Offerte di lavoro: ora in /lavoro
     { source: '/offerte-lavoro/:path*', destination: '/lavoro', permanent: true },
   ]
