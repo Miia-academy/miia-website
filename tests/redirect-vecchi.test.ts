@@ -38,8 +38,15 @@ describe('redirect dagli indirizzi vecchi', () => {
     expect(redirectOf('/offerte-lavoro/disegnatore-tecnico')).toBe('/lavoro')
   })
 
+  it('storie spostate in /storie', () => {
+    expect(redirectOf('/corsi/interior-design/storie')).toBe('/storie')
+    expect(redirectOf('/corsi/interior-design/storie/interior-design-per-passione')).toBe('/storie/interior-design/interior-design-per-passione')
+    expect(redirectOf('/storie/interior-design')).toBe('/storie')
+    expect(redirectOf('/storie/fashion-design')).toBe('/storie')
+  })
+
   it('le pagine attuali non vengono toccate', () => {
-    for (const p of ['/corsi/interior-design', '/corsi/fashion-design', '/corsi/interior-design-arredo', '/progetti/interior-design/progetto-interni-db-marzo-2025', '/lavoro']) {
+    for (const p of ['/storie', '/storie/interior-design/interior-design-per-passione', '/corsi/interior-design', '/corsi/fashion-design', '/corsi/interior-design-arredo', '/progetti/interior-design/progetto-interni-db-marzo-2025', '/lavoro']) {
       expect(redirectOf(p)).toBeNull()
     }
   })
