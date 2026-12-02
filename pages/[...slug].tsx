@@ -12,6 +12,7 @@ import { relations } from '@config/relations'
 import { optimizePayload } from '@modules/sanitize'
 import { getStoryblokVersion } from '@config/version'
 import { OverLink } from '@components/overlink'
+import { PAGE_COMPONENTS, canShowStory } from '@modules/page-types'
 
 const EXCLUDING_SLUGS = ['home', 'splash']
 
@@ -66,6 +67,11 @@ export const getStaticProps = async ({ params, draftMode }: GetStaticPropsContex
     return { notFound: true }
   }
 
+  // Data stories (people, courses, events, locations, forms...) are not pages: 404 on the published site
+  if (!storyResult || !canShowStory(storyResult.content?.component, isDraft)) {
+    return { notFound: true, revalidate: 3600 }
+  }
+
   const globalData = await getCachedData(version)
 
   const safeStory = isDraft
@@ -94,7 +100,7 @@ export const getStaticPaths = async () => {
       per_page: 100,
       filter_query: {
         component: {
-          in: 'page,project,article',
+          in: PAGE_COMPONENTS.join(','),
         },
       },
     })
