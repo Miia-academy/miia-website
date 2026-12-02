@@ -4,9 +4,10 @@ import { Storage } from '@google-cloud/storage'
 import { getContact, createContact, upsertContact, trackEvent, BrevoError } from '@modules/brevo'
 import { normalizePhone } from '@modules/crm-form'
 import { IMAGE_KINDS, InvalidUpload, parseUpload, type ParsedUpload } from '@modules/uploads'
+import { businessListId } from '@modules/brevo-lists'
 
 // Aziende APPROVATE: la lista dà accesso all'area riservata e la gestiscono solo i referenti MIIA da Brevo.
-const BREVO_LIST_AZIENDE = Number(process.env.BREVO_BUSINESS_LIST_ID) || Number(process.env.BREVO_AZIENDE_LIST_ID) || 30
+const BREVO_LIST_AZIENDE = businessListId()
 // Richieste di accesso in attesa di approvazione: qui finisce chi si registra dal sito.
 const BREVO_LIST_RICHIESTE = Number(process.env.BREVO_BUSINESS_REQUESTS_LIST_ID) || 8
 const PUBLIC_BUCKET_NAME = process.env.GCS_BUCKET_PUBLIC || 'miia-public'

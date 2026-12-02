@@ -4,8 +4,9 @@ import { upsertContact } from '@modules/brevo'
 import { createJob } from '@modules/jobs/db'
 import type { AuthPayload } from '@modules/auth'
 import { getJwtSecret } from '@modules/jwt-secret'
+import { businessListId } from '@modules/brevo-lists'
 
-const BREVO_LIST_AZIENDE = Number(process.env.BREVO_AZIENDE_LIST_ID) || 43
+const BREVO_LIST_AZIENDE = businessListId()
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {

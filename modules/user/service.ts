@@ -1,7 +1,8 @@
 import { upsertContact } from '@modules/brevo'
+import { businessListId } from '@modules/brevo-lists'
 
 const BREVO_LIST_STUDENTI = Number(process.env.BREVO_STUDENT_LIST_ID) || 42
-const BREVO_LIST_AZIENDE = Number(process.env.BREVO_BUSINESS_LIST_ID) || 43
+const BREVO_LIST_AZIENDE = businessListId()
 
 export interface StudentBrevoAttributes {
   NOME: string
