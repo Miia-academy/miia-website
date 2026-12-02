@@ -1,7 +1,8 @@
 import { SITE_URL } from '@config/site'
+import { PAGE_COMPONENTS, isPageComponent } from '@modules/page-types'
 
 // Story types that are pages of the site, and slugs that are not pages on their own
-export const SITEMAP_COMPONENTS = ['page', 'article', 'project']
+export const SITEMAP_COMPONENTS = PAGE_COMPONENTS
 const HOME_SLUGS = ['home']
 const EXCLUDED_SLUGS = ['splash']
 
@@ -29,7 +30,7 @@ export function buildSitemap(stories: SitemapStory[]): string {
   for (const story of stories) {
     const slug = story.full_slug.replace(/^\/+|\/+$/g, '')
     if (EXCLUDED_SLUGS.includes(slug)) continue
-    if (!SITEMAP_COMPONENTS.includes(story.content?.component || '')) continue
+    if (!isPageComponent(story.content?.component)) continue
     if (story.content?.auth) continue
 
     const loc = storyUrl(slug)
