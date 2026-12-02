@@ -187,6 +187,9 @@ export function sanitizeAttributes(
   const attributes: Record<string, Primitive | Primitive[]> = {}
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return attributes
 
+  // Area of the chosen course (interior_primo → interior), for INTERESSE_AREA when the form has no area
+  let courseArea: string | null = null
+
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     const name = key.toUpperCase()
     if (!isFormWritableAttribute(name)) continue
@@ -202,8 +205,10 @@ export function sanitizeAttributes(
 
     // Category in Brevo: the form sends the course code (interior_primo), Brevo wants its id
     if (name === 'INTERESSE_CORSO') {
-      const id = categoryId(name, interestCourse(clean))
+      const course = interestCourse(clean)
+      const id = categoryId(name, course)
       if (id) attributes[name] = id
+      if (id && course) courseArea = course.split('_')[0]
       continue
     }
 
@@ -213,6 +218,11 @@ export function sanitizeAttributes(
     } else {
       attributes[name] = clean
     }
+  }
+  // A form that only asks for the course (banner "Richiedi la presentazione"): the area follows from it
+  if (courseArea && attributes.INTERESSE_AREA === undefined) {
+    const previous = Array.isArray(existing.INTERESSE_AREA) ? existing.INTERESSE_AREA.map(String) : []
+    attributes.INTERESSE_AREA = Array.from(new Set([...previous, courseArea]))
   }
   return attributes
 }

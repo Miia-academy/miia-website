@@ -102,6 +102,7 @@ export const BANNER = {
   // Fields kept in the banner, per form ("tracking" field); the others stay only in the page.
   // Presentation: agreed on 20/10 (no locations); area and level are sent hidden, as in the course pages.
   bannerFields: {
-    brochure: ['email', 'nome', 'cognome', 'sms', 'finalita', 'validation'],
+    // interesse_scopo is the name of finalita since 22/10; area and course are added by formForBanner
+    brochure: ['email', 'nome', 'cognome', 'sms', 'finalita', 'interesse_scopo', 'validation'],
   } as Record<string, string[]>,
 }
