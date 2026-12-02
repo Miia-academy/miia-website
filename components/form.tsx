@@ -15,7 +15,14 @@ import { useDataContext } from '@modules/context'
 import type { ProcessedEvent } from '@modules/cache'
 import { getAttribution, refreshAttributionStorage } from '@modules/attribution'
 import { tracciaModulo } from '@modules/tracking'
-import { acceptAllCookies, COOKIE_POLICY_URL, needsCookieConsent, SITE_COOKIES_URL } from '@modules/consent'
+import {
+  acceptAllCookies,
+  COOKIE_POLICY_URL,
+  hasConsent,
+  needsCookieConsent,
+  PURPOSE,
+  SITE_COOKIES_URL,
+} from '@modules/consent'
 import { findOpendayByDate, getDocentiNames, joinNames } from '@modules/events'
 import { formEventName, gtmFormEvent, normalizeTracking, pickEventProperties } from '@modules/brevo-events'
 
@@ -251,6 +258,11 @@ export function opendayAttributes(
   }
 }
 
+/** Consenso a profilazione e marketing: casella spuntata ora o marketing già accettato. */
+export function profilingConsent(cookieConsent: boolean): boolean {
+  return cookieConsent || hasConsent(PURPOSE.marketing)
+}
+
 /**
  * Invia un modulo già controllato: Brevo (tramite /api/crm), evento GTM e profilo.
  * Usata dal modulo nella pagina e da quello dentro i banner.
@@ -300,6 +312,10 @@ export async function inviaModulo(
       : rawFieldValues.area || '',
     email: newData.email?.value,
     source: getAttribution(),
+    // Consenso a profilazione e marketing (anche social): la casella del modulo o la
+    // finalità 5 già accettata nel banner. Il server lo salva sul contatto Brevo
+    // solo quando è dato, mai come "no".
+    consent: { profilazione: profilingConsent(cookieConsent) },
   }
 
   try {
