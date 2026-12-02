@@ -18,3 +18,14 @@ export function isPageComponent(component: string | null | undefined): boolean {
 export function canShowStory(component: string | null | undefined, draft: boolean): boolean {
   return draft || isPageComponent(component)
 }
+
+/**
+ * Where a person story (student or teacher) sends visitors on the published site:
+ * Google already knows some of these addresses, so they land on the list page instead of a 404.
+ */
+export function personRedirect(fullSlug: string): string | null {
+  const slug = fullSlug.replace(/^\/+|\/+$/g, '')
+  if (slug.startsWith('docenti/')) return '/docenti/'
+  if (slug.includes('/studenti/') || slug.startsWith('studenti/')) return '/studenti/'
+  return null
+}

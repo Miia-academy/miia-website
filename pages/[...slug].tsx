@@ -12,7 +12,7 @@ import { relations } from '@config/relations'
 import { optimizePayload } from '@modules/sanitize'
 import { getStoryblokVersion } from '@config/version'
 import { OverLink } from '@components/overlink'
-import { PAGE_COMPONENTS, canShowStory } from '@modules/page-types'
+import { PAGE_COMPONENTS, canShowStory, personRedirect } from '@modules/page-types'
 
 const EXCLUDING_SLUGS = ['home', 'splash']
 
@@ -69,6 +69,11 @@ export const getStaticProps = async ({ params, draftMode }: GetStaticPropsContex
 
   // Data stories (people, courses, events, locations, forms...) are not pages: 404 on the published site
   if (!storyResult || !canShowStory(storyResult.content?.component, isDraft)) {
+    // Students and teachers: to the list page, the other data stories: 404
+    const destination = storyResult?.content?.component === 'person' ? personRedirect(storyResult.full_slug) : null
+    if (destination) {
+      return { redirect: { destination, permanent: true }, revalidate: 3600 }
+    }
     return { notFound: true, revalidate: 3600 }
   }
 

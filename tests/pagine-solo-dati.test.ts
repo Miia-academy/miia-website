@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canShowStory, isPageComponent, PAGE_COMPONENTS } from '@modules/page-types'
+import { canShowStory, isPageComponent, PAGE_COMPONENTS, personRedirect } from '@modules/page-types'
 import { buildSitemap } from '@modules/sitemap'
 
 // Content types in Storyblok (space 311109) that are data used inside the pages
@@ -38,5 +38,19 @@ describe('sitemap without data stories', () => {
     ])
     expect(xml).toContain('<loc>https://miia.it/docenti</loc>')
     expect(xml.match(/<url>/g)).toHaveLength(1)
+  })
+})
+
+describe('students and teachers already known to Google', () => {
+  it.each([
+    ['corsi/interior-design/studenti/margherita-pizzato', '/studenti/'],
+    ['studenti/mario-rossi', '/studenti/'],
+    ['docenti/serena-turri', '/docenti/'],
+  ])('%s → %s', (slug, destination) => {
+    expect(personRedirect(slug)).toBe(destination)
+  })
+
+  it('other people stay a 404', () => {
+    expect(personRedirect('persone/altro')).toBeNull()
   })
 })
