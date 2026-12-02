@@ -271,6 +271,53 @@ describe('/api/crm', () => {
     expect(vi.mocked(upsertContact).mock.calls[1][0].attributes).toEqual({ ORIGINE_CONTATTO_DATA: OGGI })
   })
 
+  it('consenso profilazione dato: salva sì e data di oggi sul contatto', async () => {
+    vi.mocked(getContact).mockResolvedValue({ attributes: { NOME: 'Prova' } } as never)
+    await call({ contact: { email: TEST_EMAIL, attributes: { NOME: 'Prova' } }, consent: { profilazione: true } })
+    expect(vi.mocked(upsertContact).mock.calls[0][0].attributes).toEqual({
+      NOME: 'Prova',
+      CONSENSO_PROFILAZIONE: true,
+      CONSENSO_PROFILAZIONE_DATA: OGGI,
+    })
+  })
+
+  it('consenso profilazione non dato: non scrive mai "no" né tocca la data', async () => {
+    vi.mocked(getContact).mockResolvedValue({
+      attributes: { CONSENSO_PROFILAZIONE: true, CONSENSO_PROFILAZIONE_DATA: '2026-10-01' },
+    } as never)
+    for (const consent of [undefined, {}, { profilazione: false }, { profilazione: 'true' }, 'si']) {
+      await call({ contact: { email: TEST_EMAIL, attributes: { NOME: 'Prova' } }, consent })
+    }
+    for (const [args] of vi.mocked(upsertContact).mock.calls) {
+      expect(args.attributes).toEqual({ NOME: 'Prova' })
+    }
+  })
+
+  it('il browser non può scrivere il consenso come attributo del modulo', async () => {
+    vi.mocked(getContact).mockResolvedValue({ attributes: {} } as never)
+    await call({
+      contact: {
+        email: TEST_EMAIL,
+        attributes: { NOME: 'Prova', CONSENSO_PROFILAZIONE: false, CONSENSO_PROFILAZIONE_DATA: '2020-01-01' },
+      },
+    })
+    expect(vi.mocked(upsertContact).mock.calls[0][0].attributes).toEqual({ NOME: 'Prova' })
+  })
+
+  it('se Brevo rifiuta un attributo, il consenso resta tra i dati essenziali', async () => {
+    newContact()
+    vi.mocked(upsertContact)
+      .mockRejectedValueOnce(new BrevoError(400, 'Invalid value'))
+      .mockResolvedValueOnce(undefined as never)
+    await call({ contact: { email: TEST_EMAIL, attributes: { NOME: 'Prova', CORSI: ['X'] } }, consent: { profilazione: true } })
+    expect(vi.mocked(upsertContact).mock.calls[1][0].attributes).toEqual({
+      NOME: 'Prova',
+      ORIGINE_CONTATTO_DATA: OGGI,
+      CONSENSO_PROFILAZIONE: true,
+      CONSENSO_PROFILAZIONE_DATA: OGGI,
+    })
+  })
+
   it('se Brevo non risponde, il modulo riceve un errore generico', async () => {
     vi.mocked(getContact).mockRejectedValue(new BrevoError(500, 'Internal error'))
     const res = await call({ contact: { email: TEST_EMAIL } })
