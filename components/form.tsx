@@ -305,13 +305,15 @@ export async function inviaModulo(
       '',
     title: rawFieldValues.titolo || rawFieldValues.title || '',
     description:
-      rawFieldValues.messaggio || rawFieldValues.description || '',
+      rawFieldValues.message || rawFieldValues.messaggio || rawFieldValues.description || '',
     location: rawFieldValues.citta || rawFieldValues.location || '',
     area: Array.isArray(rawFieldValues.area)
       ? rawFieldValues.area[0]
       : rawFieldValues.area || '',
     email: newData.email?.value,
     source: getAttribution(),
+    // Pagina da cui parte il modulo (per l'email della richiesta informazioni)
+    page: window.location.pathname,
     // Consenso a profilazione e marketing (anche social): la casella del modulo o la
     // finalità 5 già accettata nel banner. Il server lo salva sul contatto Brevo
     // solo quando è dato, mai come "no".

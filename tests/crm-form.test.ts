@@ -251,3 +251,24 @@ describe('provenienza (ORIGINE / ULTIMA)', () => {
     expect(sanitizeAttribution([first])).toEqual({})
   })
 })
+
+describe('INTERESSE_AREA dal corso scelto', () => {
+  it('solo il corso (banner presentazione): l\'area segue dal corso', () => {
+    const a = sanitizeAttributes({ INTERESSE_CORSO: 'fashion_primo' })
+    expect(a).toMatchObject({ INTERESSE_CORSO: 3, INTERESSE_AREA: ['fashion'] })
+  })
+
+  it('si unisce alle aree già presenti nel contatto', () => {
+    const a = sanitizeAttributes({ INTERESSE_CORSO: 'interior_secondo' }, { INTERESSE_AREA: ['fashion'] })
+    expect(a.INTERESSE_AREA).toEqual(['fashion', 'interior'])
+  })
+
+  it('se il modulo manda già l\'area, resta quella', () => {
+    const a = sanitizeAttributes({ INTERESSE_CORSO: 'interior_primo', INTERESSE_AREA: ['interior'] })
+    expect(a.INTERESSE_AREA).toEqual(['interior'])
+  })
+
+  it('corso non valido: nessuna area', () => {
+    expect(sanitizeAttributes({ INTERESSE_CORSO: 'boh' })).not.toHaveProperty('INTERESSE_AREA')
+  })
+})

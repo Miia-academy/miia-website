@@ -202,19 +202,34 @@ describe('banner: visitor and form', () => {
     expect(p.pages['/corsi/interior-design']).toBe(2)
   })
 
-  it('the presentation form keeps only the chosen fields and sends hidden area and level', () => {
-    const field = (id: string, input = 'text') => ({ id, _uid: id, component: 'field', input, label: id }) as any
-    const form = formForBanner(
-      {
-        _uid: 'f',
-        component: 'form',
-        tracking: 'brochure',
-        fields: ['email', 'nome', 'cognome', 'sms', 'finalita', 'design', 'sede', 'newsletter'].map((id) => field(id)),
-      } as any,
-      'interni'
-    )
-    expect(form.fields?.map((f) => f.id)).toEqual(['email', 'nome', 'cognome', 'sms', 'finalita', 'area', 'programma'])
-    expect(form.fields?.find((f) => f.id === 'area')).toMatchObject({ hidden: true, placeholder: 'interior' })
+  const field = (id: string, input = 'text') => ({ id, _uid: id, component: 'field', input, label: id }) as any
+  const brochure = {
+    _uid: 'f',
+    component: 'form',
+    tracking: 'brochure',
+    fields: ['email', 'nome', 'cognome', 'sms', 'interesse_scopo', 'design', 'sede', 'newsletter', 'validation'].map((id) => field(id)),
+  } as any
+
+  it('the presentation form keeps only the chosen fields and sends hidden area and course of the banner', () => {
+    const form = formForBanner(brochure, 'interni')
+    expect(form.fields?.map((f) => f.id)).toEqual(['email', 'nome', 'cognome', 'sms', 'interesse_scopo', 'interesse_area', 'interesse_corso', 'validation'])
+    expect(form.fields?.find((f) => f.id === 'interesse_area')).toMatchObject({ hidden: true, placeholder: 'interior' })
+    expect(form.fields?.find((f) => f.id === 'interesse_corso')).toMatchObject({ hidden: true, placeholder: 'interior_primo' })
+  })
+
+  it('presentation form: without a banner area, the area of the page', () => {
+    const form = formForBanner(brochure, undefined, '/blog/fashion-design/un-articolo?x=1')
+    expect(form.fields?.find((f) => f.id === 'interesse_area')).toMatchObject({ hidden: true, placeholder: 'fashion' })
+    expect(form.fields?.find((f) => f.id === 'interesse_corso')).toMatchObject({ hidden: true, placeholder: 'fashion_primo' })
+  })
+
+  it('presentation form: on a page without area the person chooses the course', () => {
+    const form = formForBanner(brochure, undefined, '/docenti')
+    expect(form.fields?.map((f) => f.id)).toEqual(['email', 'nome', 'cognome', 'sms', 'interesse_scopo', 'interesse_corso', 'validation'])
+    const choice = form.fields?.find((f) => f.id === 'interesse_corso')
+    expect(choice).toMatchObject({ input: 'select', required: true })
+    expect(choice?.hidden).toBeFalsy()
+    expect(String(choice?.options).split('\n').map((o) => o.split(':')[1])).toEqual(['interior_primo', 'interior_secondo', 'fashion_primo'])
   })
 
   it('other forms stay as in Storyblok', () => {

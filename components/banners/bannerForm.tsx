@@ -8,6 +8,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BANNER } from '@config/tracking'
 import { COOKIE_POLICY_URL, needsCookieConsent, SITE_COOKIES_URL } from '@modules/consent'
 import { useDataContext } from '@modules/context'
+import { areaPagina } from '@modules/profilo'
+import { useRouter } from 'next/router'
 import { getCapitalize } from '@modules/formats'
 import { fieldValidation } from '@modules/validations'
 import {
@@ -35,20 +37,46 @@ interface BannerFormProps {
 
 type Status = 'filling' | 'sending' | 'error' | 'done'
 
+/** Course choice of the presentation form when the banner does not know the area. */
+export const COURSE_CHOICE: FieldBlok = {
+  id: 'interesse_corso',
+  _uid: 'banner-interesse_corso',
+  component: 'field',
+  input: 'select',
+  label: 'Quale corso ti interessa?',
+  placeholder: 'Scegli il corso',
+  options: 'Interior design, primo livello:interior_primo\nInterior design, secondo livello:interior_secondo\nFashion design:fashion_primo',
+  required: true,
+} as FieldBlok
+
 /**
- * The form as it goes in the banner: only the chosen fields and, when needed, hidden area and level.
- * Same fields, Brevo lists and tracking as the form in the page.
+ * The form as it goes in the banner: only the chosen fields and the course of interest.
+ * Same Brevo lists and tracking as the form in the page.
+ *
+ * The presentation (brochure) automation needs area and course: they come from the
+ * banner audience (interni / moda) or from the page (/corsi/interior-design...) as
+ * hidden interesse_area and interesse_corso; when neither says it, the person chooses
+ * the course (interesse_area follows on the server).
  */
-export function formForBanner(blok: ExtendedFormBlok, area?: string): ExtendedFormBlok {
+export function formForBanner(blok: ExtendedFormBlok, area?: string, pagePath?: string): ExtendedFormBlok {
   const form = mergeForm(blok)
   const kept = BANNER.bannerFields[normalizeTracking(form.tracking) || '']
   if (!kept) return form
   const fields = (form.fields || []).filter((f) => kept.includes(f.id))
-  const value = area === 'moda' ? 'fashion' : area === 'interni' ? 'interior' : null
-  if (value && !fields.some((f) => f.id === 'area')) {
-    const hidden = (id: string, placeholder: string) =>
-      ({ id, _uid: `banner-${id}`, component: 'field', input: 'multiple', label: id, hidden: true, required: false, placeholder }) as FieldBlok
-    fields.push(hidden('area', value), hidden('programma', 'primo'))
+  if (normalizeTracking(form.tracking) !== 'brochure' || fields.some((f) => f.id === 'interesse_corso')) {
+    return { ...form, fields }
+  }
+  const zone = area || (pagePath ? areaPagina(pagePath) : undefined)
+  const value = zone === 'moda' ? 'fashion' : zone === 'interni' ? 'interior' : null
+  // Before the hidden validation field, so the course choice sits with the other questions
+  const at = fields.findIndex((f) => f.id === 'validation')
+  const add = (...extra: FieldBlok[]) => fields.splice(at < 0 ? fields.length : at, 0, ...extra)
+  if (value) {
+    const hidden = (id: string, placeholder: string, input: string) =>
+      ({ id, _uid: `banner-${id}`, component: 'field', input, label: id, hidden: true, required: false, placeholder }) as FieldBlok
+    add(hidden('interesse_area', value, 'multiple'), hidden('interesse_corso', `${value}_primo`, 'text'))
+  } else {
+    add(COURSE_CHOICE)
   }
   return { ...form, fields }
 }
@@ -59,7 +87,8 @@ export function formForBanner(blok: ExtendedFormBlok, area?: string): ExtendedFo
  */
 export default function BannerForm({ form: blok, area, dark, onSent, onClose }: BannerFormProps) {
   const { events: globalEvents } = useDataContext()
-  const form = useMemo(() => formForBanner(blok, area), [blok, area])
+  const { asPath } = useRouter()
+  const form = useMemo(() => formForBanner(blok, area, asPath), [blok, area, asPath])
   // Fields to show; the ones with type "hidden" are not visible but are sent with the form.
   const visible = useMemo(
     () => (form.fields || []).filter((f) => !f.hidden && f.id && (f.input as string) !== 'hidden'),
