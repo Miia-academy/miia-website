@@ -97,6 +97,9 @@ const PROTECTED_ATTRIBUTES = new Set([
   // Consenso a profilazione e marketing: lo scrive solo il server, da sanitizeConsent
   'CONSENSO_PROFILAZIONE',
   'CONSENSO_PROFILAZIONE_DATA',
+  // Testo libero della richiesta informazioni: va solo nell'email a info@, non sul contatto
+  'MESSAGE',
+  'MESSAGGIO',
 ])
 
 // Enrollment, reserved offer, interview and automation state: never from a public form.

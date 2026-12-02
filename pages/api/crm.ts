@@ -12,10 +12,11 @@ import {
   sanitizeEventProperties,
   sanitizeLists,
 } from '@modules/crm-form'
-import { pickEventProperties, siNo, sourceEventProperties } from '@modules/brevo-events'
+import { EVENTS, pickEventProperties, siNo, sourceEventProperties } from '@modules/brevo-events'
 import { loadOpendayDetails, type OpendayDetails } from '@modules/openday-details'
 import { domandaIscrizione } from '@modules/openday-domande'
 import { romeDate } from '@modules/enrollment/dates'
+import { sendInfoRequestEmail } from '@modules/info-request-email'
 
 /**
  * Invio dei moduli pubblici del sito verso Brevo.
@@ -31,12 +32,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {}
-  const { contact, event, fields, source, consent } = body as {
+  const { contact, event, fields, source, consent, page } = body as {
     contact?: { email?: unknown; attributes?: unknown; listIds?: unknown }
     event?: { event_name?: unknown; event_properties?: unknown }
     fields?: unknown
     source?: unknown
     consent?: unknown
+    page?: unknown
   }
 
   const email = normalizeEmail(contact?.email)
@@ -113,6 +115,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (attributes[key] !== undefined) essentials[key] = attributes[key]
       }
       await upsertContact({ email, attributes: essentials, listIds })
+    }
+
+    // Richiesta informazioni: i dati e il messaggio arrivano subito per email
+    // (il messaggio non si salva sul contatto Brevo).
+    if (eventName === EVENTS.info) {
+      const raw = fields && typeof fields === 'object' ? (fields as Record<string, unknown>) : {}
+      await sendInfoRequestEmail({
+        email,
+        nome: typeof attributes.NOME === 'string' ? attributes.NOME : undefined,
+        cognome: typeof attributes.COGNOME === 'string' ? attributes.COGNOME : undefined,
+        telefono: typeof attributes.SMS === 'string' ? attributes.SMS : undefined,
+        messaggio: (raw.message ?? raw.messaggio) as string | undefined,
+        pagina: page as string | undefined,
+        newsletter: raw.newsletter === true,
+      })
     }
 
     if (eventName) {
