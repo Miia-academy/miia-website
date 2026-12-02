@@ -7,6 +7,7 @@ import {
   normalizeEmail,
   sanitizeAttribution,
   sanitizeAttributes,
+  sanitizeConsent,
   sanitizeEventName,
   sanitizeEventProperties,
   sanitizeLists,
@@ -30,11 +31,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {}
-  const { contact, event, fields, source } = body as {
+  const { contact, event, fields, source, consent } = body as {
     contact?: { email?: unknown; attributes?: unknown; listIds?: unknown }
     event?: { event_name?: unknown; event_properties?: unknown }
     fields?: unknown
     source?: unknown
+    consent?: unknown
   }
 
   const email = normalizeEmail(contact?.email)
@@ -63,6 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (isSourceTrackingEnabled()) {
       Object.assign(attributes, sanitizeAttribution(source, existing))
     }
+    Object.assign(attributes, sanitizeConsent(consent, romeDate()))
     // Contatto creato adesso: la data serve alle email (blocco di benvenuto)
     if (!returning) attributes.ORIGINE_CONTATTO_DATA = romeDate()
     const listIds = sanitizeLists(contact?.listIds)
@@ -106,7 +109,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!(error instanceof BrevoError && error.status === 400)) throw error
       console.error('[CRM] Attributi rifiutati da Brevo, salvo i dati essenziali:', error.message)
       const essentials: Record<string, unknown> = {}
-      for (const key of ['NOME', 'COGNOME', 'SMS', 'ORIGINE_CONTATTO_DATA']) {
+      for (const key of ['NOME', 'COGNOME', 'SMS', 'ORIGINE_CONTATTO_DATA', 'CONSENSO_PROFILAZIONE', 'CONSENSO_PROFILAZIONE_DATA']) {
         if (attributes[key] !== undefined) essentials[key] = attributes[key]
       }
       await upsertContact({ email, attributes: essentials, listIds })

@@ -94,6 +94,9 @@ const PROTECTED_ATTRIBUTES = new Set([
   'OPENDAY_ESITO',
   'OPENDAY_ASSENZE',
   'ORIGINE_DICHIARATA',
+  // Consenso a profilazione e marketing: lo scrive solo il server, da sanitizeConsent
+  'CONSENSO_PROFILAZIONE',
+  'CONSENSO_PROFILAZIONE_DATA',
 ])
 
 // Enrollment, reserved offer, interview and automation state: never from a public form.
@@ -309,4 +312,16 @@ export function attributionEventProperties(raw: unknown): Record<string, string>
   const all = { ...touchAttributes(first || last, 'ORIGINE'), ...touchAttributes(last || first, 'ULTIMA') }
   for (const [key, value] of Object.entries(all)) properties[key.toLowerCase()] = value
   return properties
+}
+
+/**
+ * Consenso a profilazione e marketing (anche social) dato nel modulo o nel banner
+ * cookie. Si scrive solo quando è dato: un invio senza consenso non tocca i valori
+ * già salvati, così un "sì" precedente non diventa mai "no". La data è quella
+ * dell'ultima conferma.
+ */
+export function sanitizeConsent(raw: unknown, date: string): Record<string, boolean | string> {
+  const consent = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  if (consent.profilazione !== true) return {}
+  return { CONSENSO_PROFILAZIONE: true, CONSENSO_PROFILAZIONE_DATA: date }
 }
