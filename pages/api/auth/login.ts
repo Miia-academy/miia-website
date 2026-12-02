@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { generateMagicLink, AuthPayload } from '@modules/auth'
 import { getContact, trackEvent, BrevoError } from '@modules/brevo'
+import { businessListId } from '@modules/brevo-lists'
 
-const BREVO_LIST_AZIENDE = Number(process.env.BREVO_BUSINESS_LIST_ID) || 30
+const BREVO_LIST_AZIENDE = businessListId()
 const BREVO_LIST_STUDENTI = Number(process.env.BREVO_STUDENT_LIST_ID) || 42
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

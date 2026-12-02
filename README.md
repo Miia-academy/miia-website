@@ -270,7 +270,7 @@ cp .env.example .env.local
 | `BREVO_STUDENT_LIST_ID` | Sì | ID lista Brevo contenente gli studenti diplomati autorizzati (default `42`) |
 | `BREVO_BUSINESS_LIST_ID`| Sì | ID lista Brevo delle aziende approvate, l'unica che dà accesso all'area aziende. Si gestisce solo da Brevo (default `30`) |
 | `BREVO_BUSINESS_REQUESTS_LIST_ID`| No | ID lista Brevo delle richieste di accesso delle aziende in attesa di approvazione (default `8`) |
-| `BREVO_AZIENDE_LIST_ID` | No | Lista aziende usata dalla pagina admin delle inserzioni (default `43`) |
+| `BREVO_AZIENDE_LIST_ID` | No | Alternativa a `BREVO_BUSINESS_LIST_ID`, usata solo se quella manca (default `30`) |
 | `CRM_ALLOWED_LISTS` | No | Liste Brevo in cui i moduli del sito possono scrivere, separate da virgola |
 | `CRM_SOURCE_ATTRIBUTES` | No | `on` salva la provenienza della visita (ORIGINE_* e ULTIMA_*) su Brevo |
 | `ENROLLMENT_ONLINE` | No | `on` attiva l'iscrizione online |
