@@ -13,6 +13,13 @@ type SpacingVariant = 'none' | 'sm' | 'md' | 'lg'
 type AlignVariant = 'start' | 'center' | 'end' | 'stretch'
 const SPACINGS: SpacingVariant[] = ['none', 'sm', 'md', 'lg']
 const ALIGNS: AlignVariant[] = ['start', 'center', 'end', 'stretch']
+// Riquadro: bordo, sfondo, forma e ombra del contenitore
+type FrameBorder = 'thin' | 'thick' | 'dashed'
+type FrameFill = 'theme' | 'primary' | 'secondary' | 'light' | 'dark'
+type FrameShape = 'rounded' | 'radius'
+type FrameShadow = 'low' | 'medium' | 'high'
+const pick = <T extends string>(value: unknown, list: readonly T[]): T | undefined =>
+  list.includes(value as T) ? (value as T) : undefined
 
 interface WrapperComponentProps {
   blok: WrapperBlok
@@ -45,11 +52,18 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
 
   // Disposizione: il campo nuovo, altrimenti la vecchia casella Orizontale
   const row = blok.direction ? blok.direction === 'horizontal' : !!blok.row
-  // Tema: vuoto vuol dire come la sezione; se scelto il contenitore ha il suo fondo
+  // Tema: vuoto vuol dire come la sezione; cambia solo i colori dei contenuti, il fondo è nel Riquadro
   const ownTheme = blok.theme === 'dark' || blok.theme === 'light' ? blok.theme : undefined
   const childTheme = ownTheme ?? theme
   const spacing = SPACINGS.includes(blok.spacing as SpacingVariant) ? (blok.spacing as SpacingVariant) : 'md'
   const align = ALIGNS.includes(blok.align as AlignVariant) ? (blok.align as AlignVariant) : undefined
+  // Riquadro (scheda nuova); la vecchia Tessera vale solo se il Riquadro è vuoto
+  const frameBorder = pick<FrameBorder>(blok.frame_border, ['thin', 'thick', 'dashed'])
+  const frameFill = pick<FrameFill>(blok.frame_fill, ['theme', 'primary', 'secondary', 'light', 'dark'])
+  const frameShape = pick<FrameShape>(blok.frame_shape, ['rounded', 'radius'])
+  const frameShadow = pick<FrameShadow>(blok.frame_shadow, ['low', 'medium', 'high'])
+  const hasFrame = !!(frameBorder || frameFill || frameShape || frameShadow)
+  const card = !hasFrame && !!blok.card
   // Riordino relativo sul telefono dei blocchi dentro
   const orders = phoneOrder(contents)
   // Sfondo con i campi nuovi di velatura; senza, la sfumatura di sempre
@@ -74,9 +88,13 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
         // Con lo sfondo, senza scelta, i contenuti stanno in basso come sempre
         columnAlign: row ? undefined : (align ?? (background ? 'end' : undefined)),
         ownTheme,
-        card: !!blok.card,
-        padded: !!blok.card || !!ownTheme,
+        card,
+        padded: card || !!(frameBorder || frameFill || frameShadow),
         hasBackground: !!background,
+        frameBorder,
+        frameFill,
+        frameShape,
+        frameShadow,
         isCarouselChild,
         class: isWrapperChild ? wrapperWidthClasses(widths) : gridBaseClass(widths),
       })}
@@ -127,12 +145,12 @@ const classes = tv({
     padded: {
       true: 'p-[--pad]',
     },
-    // Tema diverso dalla sezione: il contenitore ha il suo fondo
+    // Tema diverso dalla sezione: solo i colori dei contenuti, il fondo si sceglie nel Riquadro
     ownTheme: {
-      dark: 'dark text-foreground bg-background',
-      light: 'light text-foreground bg-background',
+      dark: 'dark text-foreground',
+      light: 'light text-foreground',
     },
-    // Tessera: una card con fondo e angoli arrotondati
+    // Vecchia Tessera: vale solo se il Riquadro è vuoto
     card: {
       true: 'rounded-2xl bg-content2 shadow-small',
     },
@@ -157,6 +175,29 @@ const classes = tv({
     hasBackground: {
       // Uso della tecnica pseudo-element con inset negativo
       true: "relative aspect-4/3 shadow-inner z-0 rounded-xl p-3 md:p-6 overflow-hidden [&_article]:flex-none [&_article]:gap-1 [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-3 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
+    },
+    // Riquadro (dopo hasBackground, così la forma scelta vince sugli angoli dello sfondo)
+    frameBorder: {
+      thin: 'border border-foreground/25',
+      thick: 'border-[3px] border-foreground/70',
+      dashed: 'border-2 border-dashed border-foreground/40',
+    },
+    frameFill: {
+      // Il fondo del tema del contenitore, o della sezione se il Tema è vuoto
+      theme: 'bg-background',
+      primary: 'bg-primary',
+      secondary: 'bg-secondary',
+      light: 'bg-white',
+      dark: 'bg-[#232325]',
+    },
+    frameShape: {
+      rounded: 'rounded-lg',
+      radius: 'rounded-3xl',
+    },
+    frameShadow: {
+      low: 'shadow-small',
+      medium: 'shadow-medium',
+      high: 'shadow-large',
     },
     // Giustifica: posizione orizzontale degli elementi e allineamento dei testi
     // (il testo lo eredita, a meno che il Testo non abbia la sua Giustifica)

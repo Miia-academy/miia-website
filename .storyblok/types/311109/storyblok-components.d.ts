@@ -462,6 +462,10 @@ export interface Wrapper {
   reorder?: string;
   card?: boolean;
   show_in?: "" | "page" | "ad";
+  frame_border?: "" | "thin" | "thick" | "dashed";
+  frame_fill?: "" | "theme" | "primary" | "secondary" | "light" | "dark";
+  frame_shape?: "" | "rounded" | "radius";
+  frame_shadow?: "" | "low" | "medium" | "high";
   component: "wrapper";
   _uid: string;
   [k: string]: unknown;
