@@ -1,12 +1,18 @@
-import type { Wrapper as WrapperBlok } from '@types'
+import type { Background as BackgroundBlok, Wrapper as WrapperBlok } from '@types'
 import { StoryblokComponent, storyblokEditable } from '@storyblok/react'
 import { tv } from 'tailwind-variants'
-import { HideMobile } from '@components/hide-mobile'
+import { BlockVisibility } from '@components/block-visibility'
+import { Veil, veilOf } from '@components/ui/veil'
+import { phoneOrder } from '@modules/block-fields'
 import { blokWidths, gridBaseClass, widthList, wrapperWidthClasses } from '@components/ui/wrapper-width'
 
 // Tipizzazioni strette per Tailwind Variants
 type OrderVariant = 'none' | '1' | '2' | '3' | '4' | '5' | '6'
 type WidthVariant = '1/4' | '1/3' | '1/2' | '2/3' | '3/4' | '1/1' | undefined
+type SpacingVariant = 'none' | 'sm' | 'md' | 'lg'
+type AlignVariant = 'start' | 'center' | 'end' | 'stretch'
+const SPACINGS: SpacingVariant[] = ['none', 'sm', 'md', 'lg']
+const ALIGNS: AlignVariant[] = ['start', 'center', 'end', 'stretch']
 
 interface WrapperComponentProps {
   blok: WrapperBlok
@@ -24,7 +30,7 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
 
   // 2. Separiamo lo sfondo dagli altri elementi figli
   const background = rawContents.find(
-    (content: any) => content.component === 'background'
+    (content): content is BackgroundBlok => content.component === 'background'
   )
   const contents = rawContents.filter(
     (content: any) => content.component !== 'background'
@@ -37,8 +43,20 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
     ? (blok.order.toString() as OrderVariant)
     : 'none'
 
+  // Disposizione: il campo nuovo, altrimenti la vecchia casella Orizontale
+  const row = blok.direction ? blok.direction === 'horizontal' : !!blok.row
+  // Tema: vuoto vuol dire come la sezione; se scelto il contenitore ha il suo fondo
+  const ownTheme = blok.theme === 'dark' || blok.theme === 'light' ? blok.theme : undefined
+  const childTheme = ownTheme ?? theme
+  const spacing = SPACINGS.includes(blok.spacing as SpacingVariant) ? (blok.spacing as SpacingVariant) : 'md'
+  const align = ALIGNS.includes(blok.align as AlignVariant) ? (blok.align as AlignVariant) : undefined
+  // Riordino relativo sul telefono dei blocchi dentro
+  const orders = phoneOrder(contents)
+  // Sfondo con i campi nuovi di velatura; senza, la sfumatura di sempre
+  const newVeil = !!background && !!(background.effect || background.veil || background.blur)
+
   // 3. Calcolo Type-Safe per il valore di Justify
-  const justifyKey = `${blok.row ? 'justify' : 'items'}-${blok.justify || 'left'}`
+  const justifyKey = `${row ? 'justify' : 'items'}-${blok.justify || 'left'}`
 
   return (
     <div
@@ -49,8 +67,14 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
         mdWidth: isWrapperChild ? undefined : (widthItems[1] as WidthVariant),
         lgWidth: isWrapperChild ? undefined : (widthItems[2] as WidthVariant),
         xlWidth: isWrapperChild ? undefined : (widthItems[3] as WidthVariant),
-        row: blok.row,
+        row,
         justify: justifyKey as any,
+        spacing,
+        rowAlign: row ? align : undefined,
+        columnAlign: row ? undefined : align,
+        ownTheme,
+        card: !!blok.card,
+        padded: !!blok.card || !!ownTheme,
         hasBackground: !!background,
         isCarouselChild,
         class: isWrapperChild ? wrapperWidthClasses(widths) : gridBaseClass(widths),
@@ -58,21 +82,25 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
     >
       {/* Renderizziamo SOLO i contenuti (escluso il componente background) */}
       {contents.map((content: any) => (
-        <HideMobile key={content._uid} blok={content}>
+        <BlockVisibility key={content._uid} blok={content} phoneOrder={orders?.get(content._uid)}>
           <StoryblokComponent
             blok={content}
             parent={blok.component}
-            theme={theme}
+            theme={childTheme}
             // Sfondo fotografico della sezione o del wrapper stesso: serve al vetro della fisarmonica
             onBackground={!!background || !!onBackground}
           />
-        </HideMobile>
+        </BlockVisibility>
       ))}
 
       {/* Sfondo posizionato in overlay */}
       {!!background && (
         <>
-          <div className={gradientClasses()} />
+          {newVeil ? (
+            <Veil background={background} dark={(childTheme ?? 'dark') === 'dark'} />
+          ) : (
+            veilOf(background) && <div className={gradientClasses()} />
+          )}
           <StoryblokComponent blok={background} />
         </>
       )}
@@ -86,8 +114,40 @@ const gradientClasses = tv({
 
 const classes = tv({
   // --gap is the fixed space between children, also used by their width (see wrapper-width.ts)
-  base: 'col-span-12 flex flex-col flex-wrap [--gap:0.5rem] sm:[--gap:1rem] md:[--gap:1.5rem] gap-[--gap] min-h-12 sm:order-none items-start',
+  base: 'col-span-12 flex flex-col flex-wrap gap-[--gap] min-h-12 sm:order-none items-start',
   variants: {
+    // Spaziatura: lo spazio tra gli elementi (--gap), e quello interno se c'è un fondo
+    spacing: {
+      none: '[--gap:0px] [--pad:0px]',
+      sm: '[--gap:0.25rem] sm:[--gap:0.5rem] md:[--gap:0.75rem] [--pad:0.75rem] md:[--pad:1rem]',
+      md: '[--gap:0.5rem] sm:[--gap:1rem] md:[--gap:1.5rem] [--pad:1.25rem] md:[--pad:2rem]',
+      lg: '[--gap:1rem] sm:[--gap:1.5rem] md:[--gap:2.5rem] [--pad:1.5rem] md:[--pad:3rem]',
+    },
+    padded: {
+      true: 'p-[--pad]',
+    },
+    // Tema diverso dalla sezione: il contenitore ha il suo fondo
+    ownTheme: {
+      dark: 'dark text-foreground bg-background',
+      light: 'light text-foreground bg-background',
+    },
+    // Tessera: una card con fondo e angoli arrotondati
+    card: {
+      true: 'rounded-2xl bg-content2 shadow-small',
+    },
+    // Allinea: posizione verticale degli elementi
+    rowAlign: {
+      start: 'items-start',
+      center: 'items-center',
+      end: 'items-end',
+      stretch: 'items-stretch',
+    },
+    columnAlign: {
+      start: 'justify-start',
+      center: 'justify-center',
+      end: 'justify-end',
+      stretch: '[&>*]:flex-1',
+    },
     row: {
       true: 'flex-row sm:max-md:col-span-12',
     },

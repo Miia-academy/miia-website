@@ -45,6 +45,7 @@ import Menu from '@components/menu'
 import Process from '@components/process'
 import Grid from '@components/grid'
 import Project from '@components/project'
+import Cover from '@components/cover'
 
 // Mapbox is large and used on few pages: load it only where a map block appears
 const Map = dynamic(() => import('@components/map'))
@@ -75,6 +76,7 @@ const components = {
   location: Location,
   grid: Grid,
   project: Project,
+  cover: Cover,
   business: () => null,
 }
 
@@ -145,12 +147,13 @@ export default function App({ Component, pageProps }: AppProps) {
         <HeroUIProvider>
           <NextThemesProvider attribute="class" defaultTheme="light">
             <Component {...pageProps} />
-            <SiteBanner pageBanners={pageBanners(pageProps)} />
+            {!pageProps.bare && <SiteBanner pageBanners={pageBanners(pageProps)} />}
           </NextThemesProvider>
         </HeroUIProvider>
       </DataProvider>
       {debugProfilo && <DebugProfilo />}
-      {gtmId && <GoogleTagManager gtmId={gtmId} />}
+      {/* bare: pages only for screenshots (pages/creativita), no tags nor cookie banner */}
+      {gtmId && !pageProps.bare && <GoogleTagManager gtmId={gtmId} />}
     </>
   )
 }

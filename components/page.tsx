@@ -2,12 +2,14 @@ import type { Page as PageBlok, Location as LocationBlok } from '@types'
 import type { ISbStoryData } from '@storyblok/react'
 import { StoryblokComponent, storyblokEditable } from '@storyblok/react'
 import Meta from '@components/meta'
-import { HideMobile } from '@components/hide-mobile'
+import { BlockVisibility } from '@components/block-visibility'
 import Nav from '@components/nav'
 import SlotBanner from '@components/banners/slotBanner'
 import { BANNER } from '@config/tracking'
 import { useRouter } from 'next/router'
-import { Fragment } from 'react'
+import { Fragment, useContext } from 'react'
+import { CoverContext } from '@modules/cover-context'
+import { visiblePath } from '@modules/cover'
 
 interface PageComponentProps {
   blok: PageBlok
@@ -16,9 +18,11 @@ interface PageComponentProps {
 
 export default function Page({ blok, locations = [] }: PageComponentProps) {
   // Guard clause e calcoli sicuri
-  const body = blok.body || []
   const router = useRouter()
-  const home = router.asPath.split(/[?#]/)[0] === '/'
+  const { creative } = useContext(CoverContext)
+  // Creatività: solo la Copertina, senza il resto della pagina
+  const body = (blok.body || []).filter((bodyBlok: any) => !creative || bodyBlok.component === 'cover')
+  const home = visiblePath(router.asPath) === '/'
   const singleSection = body.length === 1
 
   // Type narrowing per risolvere in modo sicuro le relazioni in Strict Mode
@@ -32,28 +36,28 @@ export default function Page({ blok, locations = [] }: PageComponentProps) {
 
   return (
     <div {...storyblokEditable(blok as any)}>
-      <Meta {...(blok as any)} noindex={!!blok.auth} />
+      <Meta {...(blok as any)} noindex={!!blok.auth || creative} />
 
-      {headerContent && <Nav parent="header" blok={headerContent} />}
+      {headerContent && !creative && <Nav parent="header" blok={headerContent} />}
 
-      <main className="min-h-cover">
+      <main className={creative ? undefined : 'min-h-cover'}>
         {body.map((bodyBlok: any) => (
           <Fragment key={bodyBlok._uid}>
-            <HideMobile blok={bodyBlok}>
+            <BlockVisibility blok={bodyBlok}>
               <StoryblokComponent
                 blok={bodyBlok}
                 parent="page"
                 locations={locations}
                 singleSection={singleSection}
               />
-            </HideMobile>
+            </BlockVisibility>
             {/* Fixed banner place in the home, after "Cosa offriamo" */}
             {home && bodyBlok.id === BANNER.homeSlotAfterSection && <SlotBanner slot="home" />}
           </Fragment>
         ))}
       </main>
 
-      {footerContent && <Nav parent="footer" blok={footerContent} />}
+      {footerContent && !creative && <Nav parent="footer" blok={footerContent} />}
     </div>
   )
 }

@@ -67,10 +67,24 @@ export interface Aside {
 
 export interface Background {
   image?: StoryblokAsset;
+  overlay?: "" | "side" | "bottom" | "full" | "none";
   video?: string;
   position?: ("" | "right" | "center" | "left")[];
   author?: ISbStoryData<Person> | string;
+  autoplay?: boolean;
+  focus?: string;
+  effect?: "" | "left" | "right" | "bottom" | "center" | "full";
+  veil?: "" | "low" | "medium" | "high";
+  blur?: "" | "low" | "medium" | "high";
   component: "background";
+  _uid: string;
+  [k: string]: unknown;
+}
+
+export interface Cover {
+  contents: Section[];
+  versions?: Section[];
+  component: "cover";
   _uid: string;
   [k: string]: unknown;
 }
@@ -211,11 +225,16 @@ export interface Image {
   width_desktop?: "" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1";
   width_wide?: "" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1";
   size?: "" | "sm" | "md" | "lg" | "xl";
-  aspect?: "" | "1/1" | "3/4" | "4/9" | "4/3" | "9/4";
+  aspect?: "" | "1/1" | "3/4" | "4/9" | "4/3" | "9/4" | "original";
   contain?: boolean;
   order?: string;
   fullScreen?: boolean;
   author?: ISbStoryData<Person> | string;
+  link?: StoryblokMultilink;
+  sizes?: ("" | "fill" | "sm" | "md" | "lg" | "xl")[];
+  widths?: ("" | "auto" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1")[];
+  hide_on?: ("" | "phone" | "tablet" | "desktop")[];
+  reorder?: string;
   component: "image";
   _uid: string;
   [k: string]: unknown;
@@ -286,7 +305,7 @@ export interface Page {
   menu?: unknown;
   header?: ISbStoryData<Nav> | string;
   footer?: ISbStoryData<Nav> | string;
-  body?: (Section | Carousel | Map | Aside | Grid)[];
+  body?: (Cover | Section | Carousel | Map | Aside | Grid)[];
   component: "page";
   _uid: string;
   [k: string]: unknown;
@@ -347,6 +366,10 @@ export interface Section {
   )[];
   align?: ("" | "start" | "center" | "end" | "stretch")[];
   dark?: boolean;
+  theme?: "" | "light" | "dark";
+  spacing?: "" | "none" | "sm" | "md" | "lg";
+  justify?: "" | "left" | "center" | "right";
+  hide_on?: ("" | "phone" | "tablet" | "desktop")[];
   component: "section";
   _uid: string;
   [k: string]: unknown;
@@ -377,7 +400,14 @@ export interface Text {
   theme?: "" | "primary" | "secondary" | "dark" | "light";
   order?: string;
   hide?: "" | "title" | "description" | "all";
-  text_style?: "" | "highlight" | "standard" | "section" | "compact";
+  text_style?: "" | "cover" | "highlight" | "standard" | "section" | "compact";
+  font?: "" | "serif" | "sans";
+  widths?: ("" | "auto" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1")[];
+  size?: "" | "lg" | "md" | "sm";
+  hide_on?: ("" | "phone" | "tablet" | "desktop")[];
+  compact?: ("" | "phone" | "tablet" | "desktop")[];
+  reorder?: string;
+  spacing?: "" | "sm" | "md" | "lg";
   component: "text";
   _uid: string;
   [k: string]: unknown;
@@ -423,6 +453,15 @@ export interface Wrapper {
   width_wide?: "" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1";
   justify?: "" | "right" | "center" | "left";
   order?: string;
+  direction?: "" | "vertical" | "horizontal";
+  widths?: ("" | "auto" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1")[];
+  theme?: "" | "light" | "dark";
+  spacing?: "" | "none" | "sm" | "md" | "lg";
+  align?: "" | "start" | "center" | "end" | "stretch";
+  hide_on?: ("" | "phone" | "tablet" | "desktop")[];
+  reorder?: string;
+  card?: boolean;
+  show_in?: "" | "page" | "ad";
   component: "wrapper";
   _uid: string;
   [k: string]: unknown;

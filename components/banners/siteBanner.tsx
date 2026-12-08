@@ -35,6 +35,7 @@ import {
   readMemory,
 } from '@modules/bannerMemory'
 import BannerForm from './bannerForm'
+import { visiblePath } from '@modules/cover'
 
 /** Last banner evaluation, read by the ?debug=profilo box. */
 let lastReport: ReturnType<typeof bannerReport> = []
@@ -113,7 +114,7 @@ export default function SiteBanner({ pageBanners = [] }: { pageBanners?: string[
   const [visible, setVisible] = useState(false)
   const [forced, setForced] = useState(0)
   const pageKey = pageBanners.join(',')
-  const path = router.asPath.split(/[?#]/)[0]
+  const path = visiblePath(router.asPath)
 
   // Banner choice on every page: after the page is tracked (effect in _app).
   useEffect(() => {

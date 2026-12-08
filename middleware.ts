@@ -1,7 +1,22 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { COVER_PARAM, coverCode, isStoryblokPath, versionPath } from '@modules/cover'
 
 export function middleware(req: NextRequest) {
+  // Copertina a versioni: con ?utm_content=<codice> la pagina arriva già con la
+  // versione giusta, da una pagina statica per codice (modules/cover.ts).
+  // L'indirizzo nel browser non cambia.
+  const code = coverCode(req.nextUrl.searchParams.get(COVER_PARAM))
+  if (code && isStoryblokPath(req.nextUrl.pathname)) {
+    const url = req.nextUrl.clone()
+    url.pathname = versionPath(req.nextUrl.pathname, code)
+    return NextResponse.rewrite(url)
+  }
+
+  return protectPrivateRoutes(req)
+}
+
+function protectPrivateRoutes(req: NextRequest) {
   // Leggiamo il token dal cookie (Edge compatibile)
   const token = req.cookies.get('miia_auth_token')?.value
   const { pathname } = req.nextUrl
@@ -53,5 +68,15 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/aziende/:path*', '/studenti/:path*', '/lavoro/inserzioni/:path*'],
+  matcher: [
+    '/aziende/:path*',
+    '/studenti/:path*',
+    '/lavoro/inserzioni/:path*',
+    // Any page, only when the address carries a cover code (the key is COVER_PARAM:
+    // the matcher must be a literal). Never API, Next internals or files.
+    {
+      source: '/((?!api|_next|.*\\..*).*)',
+      has: [{ type: 'query', key: 'utm_content' }],
+    },
+  ],
 }
