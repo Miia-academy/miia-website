@@ -28,13 +28,14 @@ export function textStyle(value?: string): TextStyleClasses | undefined {
 }
 
 /**
- * Dimensione del Testo (campo "size"): Grande, Media o Piccola. Seguono lo
- * schermo come le misure di sempre (08/12/2026): Grande un passo sopra il
- * vuoto, Media uguale, Piccola un passo sotto, h2 e h3 scendono di un passo.
+ * Dimensione del Testo (campo "size"): Grande o Piccola. Seguono lo schermo
+ * come le misure di sempre (08/12/2026): Grande un passo sopra il vuoto,
+ * Piccola un passo sotto, h2 e h3 scendono di un passo. Media è stata tolta
+ * perché era uguale al vuoto: un vecchio valore "md" vale come vuoto.
  * In una colonna stretta i titoli grandi si riducono (.text-fluid).
  * Vuoto: le misure di sempre, con il titolo che segue il livello (#, ##, ###).
  */
-export type TextSize = 'lg' | 'md' | 'sm'
+export type TextSize = 'lg' | 'sm'
 
 export interface TextSizeClasses {
   headings: { h1: string; h2: string; h3: string; h4: string; h5: string; h6: string }
@@ -46,11 +47,6 @@ export const TEXT_SIZES: Record<TextSize, TextSizeClasses> = {
   lg: {
     headings: { h1: 'type-cover', h2: 'type-display', h3: 'type-title-1', h4: 'type-title-2', h5: 'type-title-3', h6: 'type-title-3' },
     body: 'type-body-lg',
-  },
-  // Le stesse misure del vuoto
-  md: {
-    headings: { h1: 'type-display', h2: 'type-title-1', h3: 'type-title-2', h4: 'type-title-4', h5: 'type-subtitle', h6: 'type-subtitle' },
-    body: 'type-body',
   },
   // Un passo sotto il vuoto
   sm: {
