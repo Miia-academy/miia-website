@@ -5,6 +5,9 @@ name: Genera creatività
 # Le immagini vanno negli asset di Storyblok (cartella Creatività/<pagina>)
 # e restano scaricabili qui per 7 giorni.
 on:
+  # Prova temporanea (08/12): parte a ogni push su questo ramo e salva le immagini nel ramo creativita-risultati
+  push:
+    branches: [website/creativita-in-attesa]
   workflow_dispatch:
     inputs:
       pagina:
@@ -20,7 +23,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   creativita:
@@ -40,9 +43,9 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Creatività
         env:
-          PAGINA: ${{ inputs.pagina }}
-          SITO: ${{ inputs.sito }}
-          CARICA: ${{ inputs.carica && '--carica' || '' }}
+          PAGINA: ${{ inputs.pagina || 'prova-copertina' }}
+          SITO: ${{ inputs.sito || 'https://miia-website-git-develop-made-in-italy-academys-projects.vercel.app' }}
+          CARICA: ${{ github.event_name == 'workflow_dispatch' && inputs.carica && '--carica' || '' }}
         run: node scripts/creativita.mjs --pagina "$PAGINA" --sito "$SITO" $CARICA
       - uses: actions/upload-artifact@v4
         if: always()
@@ -50,3 +53,14 @@ jobs:
           name: creativita
           path: creativita/
           retention-days: 7
+      - name: Salva le immagini nel ramo creativita-risultati
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p /tmp/out && cp -r creativita /tmp/out/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan creativita-risultati
+          git rm -rq --cached . && git clean -fdq -e node_modules
+          rm -rf creativita && cp -r /tmp/out/creativita .
+          git add creativita && git commit -qm "Creatività ${{ github.sha }}"
+          git push -f origin creativita-risultati
