@@ -150,3 +150,80 @@
   display: none !important;
   visibility: hidden !important;
 }
+
+/*
+ * Giustifica della sezione (Destra, Centro): la griglia a 12 colonne diventa una riga che va a capo,
+ * così i blocchi più stretti dell'intera si possono mettere al centro o a destra.
+ * Ogni blocco tiene la sua larghezza: col-span-N vale N dodicesimi, meno lo spazio tra le colonne (--gap).
+ * I blocchi con Nascondi o Riordino stanno dentro un div con display: contents, da qui il secondo selettore.
+ */
+.section-justify { display: flex; flex-wrap: wrap; }
+.section-justify > *, .section-justify > .contents > * { flex: none; width: 100%; }
+.section-justify > .col-span-1, .section-justify > .contents > .col-span-1 { width: calc((100% + var(--gap)) * 1 / 12 - var(--gap)); }
+.section-justify > .col-span-2, .section-justify > .contents > .col-span-2 { width: calc((100% + var(--gap)) * 2 / 12 - var(--gap)); }
+.section-justify > .col-span-3, .section-justify > .contents > .col-span-3 { width: calc((100% + var(--gap)) * 3 / 12 - var(--gap)); }
+.section-justify > .col-span-4, .section-justify > .contents > .col-span-4 { width: calc((100% + var(--gap)) * 4 / 12 - var(--gap)); }
+.section-justify > .col-span-5, .section-justify > .contents > .col-span-5 { width: calc((100% + var(--gap)) * 5 / 12 - var(--gap)); }
+.section-justify > .col-span-6, .section-justify > .contents > .col-span-6 { width: calc((100% + var(--gap)) * 6 / 12 - var(--gap)); }
+.section-justify > .col-span-7, .section-justify > .contents > .col-span-7 { width: calc((100% + var(--gap)) * 7 / 12 - var(--gap)); }
+.section-justify > .col-span-8, .section-justify > .contents > .col-span-8 { width: calc((100% + var(--gap)) * 8 / 12 - var(--gap)); }
+.section-justify > .col-span-9, .section-justify > .contents > .col-span-9 { width: calc((100% + var(--gap)) * 9 / 12 - var(--gap)); }
+.section-justify > .col-span-10, .section-justify > .contents > .col-span-10 { width: calc((100% + var(--gap)) * 10 / 12 - var(--gap)); }
+.section-justify > .col-span-11, .section-justify > .contents > .col-span-11 { width: calc((100% + var(--gap)) * 11 / 12 - var(--gap)); }
+.section-justify > .col-span-12, .section-justify > .contents > .col-span-12 { width: 100%; }
+@media (min-width: 480px) {
+  .section-justify > .sm\:col-span-1, .section-justify > .contents > .sm\:col-span-1 { width: calc((100% + var(--gap)) * 1 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-2, .section-justify > .contents > .sm\:col-span-2 { width: calc((100% + var(--gap)) * 2 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-3, .section-justify > .contents > .sm\:col-span-3 { width: calc((100% + var(--gap)) * 3 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-4, .section-justify > .contents > .sm\:col-span-4 { width: calc((100% + var(--gap)) * 4 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-5, .section-justify > .contents > .sm\:col-span-5 { width: calc((100% + var(--gap)) * 5 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-6, .section-justify > .contents > .sm\:col-span-6 { width: calc((100% + var(--gap)) * 6 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-7, .section-justify > .contents > .sm\:col-span-7 { width: calc((100% + var(--gap)) * 7 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-8, .section-justify > .contents > .sm\:col-span-8 { width: calc((100% + var(--gap)) * 8 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-9, .section-justify > .contents > .sm\:col-span-9 { width: calc((100% + var(--gap)) * 9 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-10, .section-justify > .contents > .sm\:col-span-10 { width: calc((100% + var(--gap)) * 10 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-11, .section-justify > .contents > .sm\:col-span-11 { width: calc((100% + var(--gap)) * 11 / 12 - var(--gap)); }
+  .section-justify > .sm\:col-span-12, .section-justify > .contents > .sm\:col-span-12 { width: 100%; }
+}
+@media (min-width: 768px) {
+  .section-justify > .md\:col-span-1, .section-justify > .contents > .md\:col-span-1 { width: calc((100% + var(--gap)) * 1 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-2, .section-justify > .contents > .md\:col-span-2 { width: calc((100% + var(--gap)) * 2 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-3, .section-justify > .contents > .md\:col-span-3 { width: calc((100% + var(--gap)) * 3 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-4, .section-justify > .contents > .md\:col-span-4 { width: calc((100% + var(--gap)) * 4 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-5, .section-justify > .contents > .md\:col-span-5 { width: calc((100% + var(--gap)) * 5 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-6, .section-justify > .contents > .md\:col-span-6 { width: calc((100% + var(--gap)) * 6 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-7, .section-justify > .contents > .md\:col-span-7 { width: calc((100% + var(--gap)) * 7 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-8, .section-justify > .contents > .md\:col-span-8 { width: calc((100% + var(--gap)) * 8 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-9, .section-justify > .contents > .md\:col-span-9 { width: calc((100% + var(--gap)) * 9 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-10, .section-justify > .contents > .md\:col-span-10 { width: calc((100% + var(--gap)) * 10 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-11, .section-justify > .contents > .md\:col-span-11 { width: calc((100% + var(--gap)) * 11 / 12 - var(--gap)); }
+  .section-justify > .md\:col-span-12, .section-justify > .contents > .md\:col-span-12 { width: 100%; }
+}
+@media (min-width: 1024px) {
+  .section-justify > .lg\:col-span-1, .section-justify > .contents > .lg\:col-span-1 { width: calc((100% + var(--gap)) * 1 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-2, .section-justify > .contents > .lg\:col-span-2 { width: calc((100% + var(--gap)) * 2 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-3, .section-justify > .contents > .lg\:col-span-3 { width: calc((100% + var(--gap)) * 3 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-4, .section-justify > .contents > .lg\:col-span-4 { width: calc((100% + var(--gap)) * 4 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-5, .section-justify > .contents > .lg\:col-span-5 { width: calc((100% + var(--gap)) * 5 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-6, .section-justify > .contents > .lg\:col-span-6 { width: calc((100% + var(--gap)) * 6 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-7, .section-justify > .contents > .lg\:col-span-7 { width: calc((100% + var(--gap)) * 7 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-8, .section-justify > .contents > .lg\:col-span-8 { width: calc((100% + var(--gap)) * 8 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-9, .section-justify > .contents > .lg\:col-span-9 { width: calc((100% + var(--gap)) * 9 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-10, .section-justify > .contents > .lg\:col-span-10 { width: calc((100% + var(--gap)) * 10 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-11, .section-justify > .contents > .lg\:col-span-11 { width: calc((100% + var(--gap)) * 11 / 12 - var(--gap)); }
+  .section-justify > .lg\:col-span-12, .section-justify > .contents > .lg\:col-span-12 { width: 100%; }
+}
+@media (min-width: 1280px) {
+  .section-justify > .xl\:col-span-1, .section-justify > .contents > .xl\:col-span-1 { width: calc((100% + var(--gap)) * 1 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-2, .section-justify > .contents > .xl\:col-span-2 { width: calc((100% + var(--gap)) * 2 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-3, .section-justify > .contents > .xl\:col-span-3 { width: calc((100% + var(--gap)) * 3 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-4, .section-justify > .contents > .xl\:col-span-4 { width: calc((100% + var(--gap)) * 4 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-5, .section-justify > .contents > .xl\:col-span-5 { width: calc((100% + var(--gap)) * 5 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-6, .section-justify > .contents > .xl\:col-span-6 { width: calc((100% + var(--gap)) * 6 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-7, .section-justify > .contents > .xl\:col-span-7 { width: calc((100% + var(--gap)) * 7 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-8, .section-justify > .contents > .xl\:col-span-8 { width: calc((100% + var(--gap)) * 8 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-9, .section-justify > .contents > .xl\:col-span-9 { width: calc((100% + var(--gap)) * 9 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-10, .section-justify > .contents > .xl\:col-span-10 { width: calc((100% + var(--gap)) * 10 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-11, .section-justify > .contents > .xl\:col-span-11 { width: calc((100% + var(--gap)) * 11 / 12 - var(--gap)); }
+  .section-justify > .xl\:col-span-12, .section-justify > .contents > .xl\:col-span-12 { width: 100%; }
+}
