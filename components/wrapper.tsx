@@ -69,8 +69,8 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
   // Sfondo con i campi nuovi di velatura; senza, la sfumatura di sempre
   const newVeil = !!background && !!(background.effect || background.veil || background.blur)
 
-  // 3. Calcolo Type-Safe per il valore di Justify
-  const justifyKey = `${row ? 'justify' : 'items'}-${blok.justify || 'left'}`
+  // Giustifica: vuoto vuol dire come il contenitore o la sezione intorno (--ji), a sinistra se nessuno la sceglie
+  const justifyKey = `${row ? 'justify' : 'items'}-${blok.justify || 'inherit'}`
 
   return (
     <div
@@ -201,13 +201,16 @@ const classes = tv({
     },
     // Giustifica: posizione orizzontale degli elementi e allineamento dei testi
     // (il testo lo eredita, a meno che il Testo non abbia la sua Giustifica)
+    // --ji passa la scelta ai contenitori dentro che hanno Giustifica vuota
     justify: {
-      'items-right': 'sm:items-end sm:text-right',
-      'items-center': 'sm:items-center sm:text-center',
-      'items-left': 'sm:items-start',
-      'justify-right': 'sm:justify-end sm:text-right',
-      'justify-center': 'sm:justify-center sm:text-center',
-      'justify-left': 'sm:justify-start',
+      'items-right': 'sm:items-end sm:text-right [--ji:flex-end]',
+      'items-center': 'sm:items-center sm:text-center [--ji:center]',
+      'items-left': 'sm:items-start sm:text-left [--ji:flex-start]',
+      'items-inherit': 'sm:[align-items:var(--ji,flex-start)]',
+      'justify-right': 'sm:justify-end sm:text-right [--ji:flex-end]',
+      'justify-center': 'sm:justify-center sm:text-center [--ji:center]',
+      'justify-left': 'sm:justify-start sm:text-left [--ji:flex-start]',
+      'justify-inherit': 'sm:[justify-content:var(--ji,flex-start)]',
     },
     order: {
       none: 'order-none',

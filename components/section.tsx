@@ -99,8 +99,9 @@ const containerClasses = tv({
     },
     // Giustifica: blocchi e testi al centro o a destra (styles/globals.css, section-justify)
     justify: {
-      center: 'section-justify justify-center sm:text-center',
-      right: 'section-justify justify-end sm:text-right',
+      // --ji: i contenitori dentro con Giustifica vuota seguono la sezione
+      center: 'section-justify justify-center sm:text-center [--ji:center]',
+      right: 'section-justify justify-end sm:text-right [--ji:flex-end]',
     },
     hasBackground: {
       true: 'max-md:pb-24',
