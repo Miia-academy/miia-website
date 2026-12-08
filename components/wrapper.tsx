@@ -114,7 +114,7 @@ const gradientClasses = tv({
 
 const classes = tv({
   // --gap is the fixed space between children, also used by their width (see wrapper-width.ts)
-  base: 'col-span-12 flex flex-col flex-wrap gap-[--gap] min-h-12 sm:order-none items-start',
+  base: 'col-span-12 flex flex-col gap-[--gap] min-h-12 sm:order-none items-start',
   variants: {
     // Spaziatura: lo spazio tra gli elementi (--gap), e quello interno se c'è un fondo
     spacing: {
@@ -149,7 +149,9 @@ const classes = tv({
       stretch: '[&>*]:flex-1',
     },
     row: {
-      true: 'flex-row sm:max-md:col-span-12',
+      // Solo in orizzontale gli elementi vanno a capo: in verticale, con un'altezza data
+      // (Allinea Riempi della sezione), flex-wrap li metterebbe affiancati
+      true: 'flex-row flex-wrap sm:max-md:col-span-12',
     },
     hasBackground: {
       // Uso della tecnica pseudo-element con inset negativo
