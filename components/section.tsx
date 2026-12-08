@@ -8,6 +8,7 @@ import { phoneOrder } from '@modules/block-fields'
 // Tipizzazioni strette per Tailwind Variants
 type AlignVariant = 'start' | 'center' | 'end' | 'stretch' | undefined
 type SpacingVariant = 'none' | 'sm' | 'md' | 'lg'
+type JustifyVariant = 'center' | 'right'
 const SPACINGS: SpacingVariant[] = ['none', 'sm', 'md', 'lg']
 
 interface SectionComponentProps {
@@ -40,6 +41,8 @@ export default function Section({
   // Tema: il campo nuovo, altrimenti la vecchia casella Tema scuro
   const dark = blok.theme ? blok.theme === 'dark' : !!blok.dark
   const spacing = SPACINGS.includes(blok.spacing as SpacingVariant) ? (blok.spacing as SpacingVariant) : 'md'
+  // Giustifica: Sinistra o vuoto è la griglia di sempre
+  const justify = blok.justify === 'center' || blok.justify === 'right' ? (blok.justify as JustifyVariant) : undefined
   // Riordino relativo sul telefono (vuoto in tutti i blocchi: vale il vecchio Riordino mobile)
   const orders = phoneOrder(contents)
 
@@ -57,6 +60,7 @@ export default function Section({
       <div
         className={containerClasses({
           spacing,
+          justify,
           hasBackground: !!background,
           align: (blok.align?.[0] as AlignVariant) || undefined,
           smAlign: (blok.align?.[1] as AlignVariant) || undefined,
@@ -86,12 +90,17 @@ export default function Section({
 const containerClasses = tv({
   base: 'max-w-[1280px] min-h-inherit mx-auto grid grid-cols-12 items-baseline',
   variants: {
-    // Spaziatura: spazio interno e spazio tra le colonne. Normale è quella di sempre
+    // Spaziatura: spazio interno e spazio tra le colonne (--gap, serve anche a Giustifica). Normale è quella di sempre
     spacing: {
-      none: 'p-0 gap-0',
-      sm: 'p-4 sm:py-5 md:py-6 gap-x-2 md:gap-x-4 gap-y-4 md:gap-y-6',
-      md: 'p-6 sm:py-8 md:py-10 lg:py-12 gap-x-2 sm:gap-x-4 md:gap-x-6 gap-y-6 sm:gap-y-8 md:gap-y-10',
-      lg: 'p-6 sm:py-12 md:py-16 lg:py-24 gap-x-4 sm:gap-x-6 md:gap-x-10 gap-y-8 sm:gap-y-12 md:gap-y-16',
+      none: 'p-0 gap-0 [--gap:0px]',
+      sm: 'p-4 sm:py-5 md:py-6 [--gap:0.5rem] md:[--gap:1rem] gap-x-[--gap] gap-y-4 md:gap-y-6',
+      md: 'p-6 sm:py-8 md:py-10 lg:py-12 [--gap:0.5rem] sm:[--gap:1rem] md:[--gap:1.5rem] gap-x-[--gap] gap-y-6 sm:gap-y-8 md:gap-y-10',
+      lg: 'p-6 sm:py-12 md:py-16 lg:py-24 [--gap:1rem] sm:[--gap:1.5rem] md:[--gap:2.5rem] gap-x-[--gap] gap-y-8 sm:gap-y-12 md:gap-y-16',
+    },
+    // Giustifica: blocchi e testi al centro o a destra (styles/globals.css, section-justify)
+    justify: {
+      center: 'section-justify justify-center sm:text-center',
+      right: 'section-justify justify-end sm:text-right',
     },
     hasBackground: {
       true: 'max-md:pb-24',
