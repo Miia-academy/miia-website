@@ -8,11 +8,17 @@ interface TypographyComponents {
   size?: 'small' | 'large'
   // Size class that replaces the one of every heading (see components/ui/text-styles.ts)
   heading?: string
+  // Font of the titles (h1-h3): serif by default, sans for a more graphic cover
+  font?: 'serif' | 'sans'
+  // Size class per heading level, from the Text "Dimensione" (wins over heading)
+  levels?: Partial<Record<'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6', string>>
+  // Size class of the paragraphs, from the Text "Dimensione" (wins over size)
+  body?: string
   error?: boolean
 }
 
-export const Typography = ({ theme, size, heading, error }: TypographyComponents) => {
-  const { title, subtitle, text, list, link } = classes()
+export const Typography = ({ theme, size, heading, font, levels, body, error }: TypographyComponents) => {
+  const { title, subtitle, text, list, link } = classes({ font })
 
   return {
     h1: {
@@ -20,7 +26,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
         <h1
           className={title({
             class:
-              heading ?? 'type-display',
+              levels?.h1 ?? heading ?? 'type-display',
             theme: theme,
           })}
         >
@@ -33,7 +39,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
         <h2
           className={title({
             class:
-              heading ?? 'type-title-1',
+              levels?.h2 ?? heading ?? 'type-title-1',
             theme: theme,
           })}
         >
@@ -46,7 +52,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
         <h3
           className={title({
             class:
-              heading ?? 'type-title-2',
+              levels?.h3 ?? heading ?? 'type-title-2',
             theme: theme,
           })}
         >
@@ -59,7 +65,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
         <h4
           className={subtitle({
             class:
-              heading ?? 'type-title-4',
+              levels?.h4 ?? heading ?? 'type-title-4',
             theme: theme,
           })}
         >
@@ -72,7 +78,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
         <h5
           className={subtitle({
             class:
-              heading ?? 'type-subtitle',
+              levels?.h5 ?? heading ?? 'type-subtitle',
             theme: theme,
           })}
         >
@@ -85,7 +91,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
         <h6
           className={subtitle({
             class:
-              heading ?? 'type-subtitle',
+              levels?.h6 ?? heading ?? 'type-subtitle',
             theme: theme,
           })}
         >
@@ -117,7 +123,7 @@ export const Typography = ({ theme, size, heading, error }: TypographyComponents
     },
     p: {
       component: ({ children }: { children?: ReactNode }) => (
-        <p className={text({ error: error, theme: theme, size: size })}>
+        <p className={text({ error: error, theme: theme, size: body ? undefined : size, class: body })}>
           {children}
         </p>
       ),
@@ -162,6 +168,11 @@ const classes = tv({
     link: 'underline underline-offset-2 decoration-1 hover:decoration-2',
   },
   variants: {
+    font: {
+      serif: {},
+      // Sans: titoli in Montserrat e testo in Playfair, con più interlinea per leggerlo bene
+      sans: { title: 'font-sans tracking-tight', text: 'font-serif leading-[1.7]', list: 'font-serif leading-[1.7]' },
+    },
     theme: {
       primary: {
         title: 'text-primary',

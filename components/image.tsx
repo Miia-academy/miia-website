@@ -9,12 +9,32 @@ import { tv } from 'tailwind-variants'
 import { blokWidths, gridBaseClass, widthList, wrapperWidthClasses } from '@components/ui/wrapper-width'
 import { gridSizes, responsiveImage } from '@modules/images'
 import { storyblokEditable } from '@storyblok/react'
+import Link from 'next/link'
+import { perDevice } from '@modules/block-fields'
 
 // Definizioni type-safe per Tailwind Variants
 type WidthVariant = '1/4' | '1/3' | '1/2' | '2/3' | '3/4' | '1/1'
 type OrderVariant = '1' | '2' | '3' | '4' | '5' | '6'
 type SizeVariant = 'sm' | 'md' | 'lg' | 'xl'
 type AspectVariant = '9/4' | '4/3' | '1/1' | '3/4' | '4/9'
+const SIZE_CHOICES = ['fill', 'sm', 'md', 'lg', 'xl'] as const
+
+// Dimensione per dispositivo: grandezza massima dell'immagine, centrata nel suo spazio.
+// Riempi: tutto lo spazio, come senza dimensione. Classi scritte per intero per Tailwind
+const SIZE_BY_DEVICE = {
+  phone: { fill: 'max-w-none', sm: 'max-w-32', md: 'max-w-48', lg: 'max-w-64', xl: 'max-w-96' },
+  tablet: { fill: 'md:max-w-none', sm: 'md:max-w-32', md: 'md:max-w-48', lg: 'md:max-w-64', xl: 'md:max-w-96' },
+  desktop: { fill: 'lg:max-w-none', sm: 'lg:max-w-32', md: 'lg:max-w-48', lg: 'lg:max-w-64', xl: 'lg:max-w-96' },
+} as const
+
+/** Indirizzo del Collegamento dell'immagine (link di Storyblok), o undefined se vuoto. */
+function linkHref(link: ImageBlok['link']): string | undefined {
+  if (!link) return undefined
+  const url = link.url || (link.cached_url ? `/${link.cached_url}` : '')
+  if (!url) return undefined
+  const anchor = typeof link.anchor === 'string' && link.anchor.trim() ? `#${link.anchor.trim().replaceAll(' ', '-')}` : ''
+  return `${url}${anchor}`
+}
 
 interface ImageComponentProps {
   blok: ImageBlok
@@ -24,9 +44,11 @@ interface ImageComponentProps {
 export default function Image({ blok, parent }: ImageComponentProps) {
   // Larghezze per dispositivo (campi nuovi) o dal vecchio campo Larghezza
   const ownWidths = blokWidths(blok as any)
-  // Immagine con Dimensione messa direttamente nella sezione: tiene la sua colonna
+  // Dimensione nuova, per dispositivo: l'immagine tiene la sua larghezza e sta centrata lì dentro
+  const sizes = perDevice(blok.sizes, SIZE_CHOICES)
+  // Immagine con la vecchia Dimensione messa direttamente nella sezione: tiene la sua colonna
   // (un quarto se la larghezza è vuota) e l'immagine sta centrata lì dentro
-  const sizedInSection = !!blok.size && parent === 'section'
+  const sizedInSection = !sizes && !!blok.size && parent === 'section'
   const hasWidth = Object.values(ownWidths).some(Boolean)
   const widths = sizedInSection && !hasWidth ? { sm: '1/4' as const } : ownWidths
   const widthItems = widthList(widths)
@@ -38,40 +60,58 @@ export default function Image({ blok, parent }: ImageComponentProps) {
   const isWrapperChild = parent === 'wrapper'
   const orderAttr = blok.order ? (blok.order.toString() as OrderVariant) : undefined
   const image = responsiveImage(blok.image.filename, gridSizes(widthItems))
+  const href = linkHref(blok.link)
+  // Proporzioni Originale: niente ritaglio, come la vecchia casella Mostra intera
+  const original = blok.aspect === 'original'
+  const sizeClasses = sizes
+    ? [SIZE_BY_DEVICE.phone[sizes.phone], SIZE_BY_DEVICE.tablet[sizes.tablet], SIZE_BY_DEVICE.desktop[sizes.desktop]].join(' ')
+    : undefined
+
+  const picture = (
+    <HeroImage
+      {...storyblokEditable(blok as any)}
+      src={image.src}
+      srcSet={image.srcSet}
+      sizes={image.sizes}
+      alt={blok.image.alt || ''}
+      onClick={onOpen}
+      width="100%"
+      removeWrapper={!sizes && !!blok.size && !sizedInSection}
+      classNames={{
+        wrapper: wrapperClasses({
+          order: orderAttr,
+          wrapperChild: isWrapperChild,
+          sizedInSection: sizedInSection || !!sizes,
+          // In a Wrapper (flex) the grid col-span does nothing: width comes from wrapperWidthClasses
+          sm: isWrapperChild ? undefined : (widthItems[0] as WidthVariant) || undefined,
+          md: isWrapperChild ? undefined : (widthItems[1] as WidthVariant) || undefined,
+          lg: isWrapperChild ? undefined : (widthItems[2] as WidthVariant) || undefined,
+          xl: isWrapperChild ? undefined : (widthItems[3] as WidthVariant) || undefined,
+          class: isWrapperChild ? wrapperWidthClasses(widths) : gridBaseClass(widths),
+        }),
+        img: imageClasses({
+          order: orderAttr,
+          normalized: !sizes && (!!blok.size || isFullWith),
+          size: sizes ? undefined : (blok.size as SizeVariant) || undefined,
+          aspect: original ? undefined : (blok.aspect as AspectVariant) || undefined,
+          contain: !!blok.contain || original,
+          sizedInSection: sizedInSection || !!sizes,
+          class: sizeClasses,
+        }),
+      }}
+    />
+  )
 
   return (
     <>
-      <HeroImage
-        {...storyblokEditable(blok as any)}
-        src={image.src}
-        srcSet={image.srcSet}
-        sizes={image.sizes}
-        alt={blok.image.alt || ''}
-        onClick={onOpen}
-        width="100%"
-        removeWrapper={!!blok.size && !sizedInSection}
-        classNames={{
-          wrapper: wrapperClasses({
-            order: orderAttr,
-            wrapperChild: isWrapperChild,
-            sizedInSection,
-            // In a Wrapper (flex) the grid col-span does nothing: width comes from wrapperWidthClasses
-            sm: isWrapperChild ? undefined : (widthItems[0] as WidthVariant) || undefined,
-            md: isWrapperChild ? undefined : (widthItems[1] as WidthVariant) || undefined,
-            lg: isWrapperChild ? undefined : (widthItems[2] as WidthVariant) || undefined,
-            xl: isWrapperChild ? undefined : (widthItems[3] as WidthVariant) || undefined,
-            class: isWrapperChild ? wrapperWidthClasses(widths) : gridBaseClass(widths),
-          }),
-          img: imageClasses({
-            order: orderAttr,
-            normalized: !!blok.size || isFullWith,
-            size: (blok.size as SizeVariant) || undefined,
-            aspect: (blok.aspect as AspectVariant) || undefined,
-            contain: !!blok.contain,
-            sizedInSection,
-          }),
-        }}
-      />
+      {/* Collegamento: tutta l'immagine porta alla pagina; contents tiene la griglia com'è */}
+      {href ? (
+        <Link href={href} className="contents">
+          {picture}
+        </Link>
+      ) : (
+        picture
+      )}
 
       {blok.fullScreen && (
         <Modal

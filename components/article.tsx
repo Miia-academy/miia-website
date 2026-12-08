@@ -9,7 +9,7 @@ import NextLink from 'next/link'
 import { useGoBack } from '@modules/navigation'
 import { Typography } from './typography'
 import { getLongDate, parentPath } from '@modules/formats'
-import { HideMobile } from '@components/hide-mobile'
+import { BlockVisibility } from '@components/block-visibility'
 
 interface ArticleProps {
   blok: ArticleBlok
@@ -116,9 +116,9 @@ export default function Article({ blok, fullSlug }: ArticleProps) {
       <div className="w-full pb-20 md:pb-24">
         {blok.body &&
           blok.body.map((nestedBlok) => (
-            <HideMobile key={nestedBlok._uid} blok={nestedBlok as any}>
+            <BlockVisibility key={nestedBlok._uid} blok={nestedBlok as any}>
               <StoryblokComponent blok={nestedBlok} parent={nestedBlok.component} />
-            </HideMobile>
+            </BlockVisibility>
           ))}
       </div>
 

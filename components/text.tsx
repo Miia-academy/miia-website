@@ -3,7 +3,9 @@ import { Typography } from './typography'
 import { storyblokEditable } from '@storyblok/react'
 import { compiler } from 'markdown-to-jsx'
 import { tv } from 'tailwind-variants'
-import { textStyle } from '@components/ui/text-styles'
+import { useState } from 'react'
+import { textSize, textStyle } from '@components/ui/text-styles'
+import { devices, hideOnClasses, showOnClasses } from '@modules/block-fields'
 import { blokWidths, gridBaseClass, widthList, wrapperWidthClasses } from '@components/ui/wrapper-width'
 
 // Definizioni type-safe per Tailwind Variants
@@ -27,10 +29,18 @@ export default function Text({ blok, parent }: TextComponentProps) {
   // 2. Sanifica il dato di Storyblok: se è una stringa vuota, diventa undefined
   const typography = {
     theme: (blok.theme === "" ? undefined : blok.theme) as ThemeVariant,
+    font: blok.font === 'sans' ? ('sans' as const) : undefined,
   };
 
-  // Size combination of title and description ("Dimensioni" field); none = sizes of today
-  const style = textStyle(blok.text_style)
+  // Dimensione (campo nuovo, scala fluida) o la vecchia combinazione "Dimensioni"; vuoto = misure di sempre
+  const size = textSize(blok.size)
+  const style = size ? undefined : textStyle(blok.text_style)
+
+  // Compatta: sui dispositivi scelti solo il titolo, la descrizione si apre con "Leggi di più"
+  const compact = devices(blok.compact)
+  const [open, setOpen] = useState(false)
+  const hasTitle = typeof blok.title === 'string' && blok.title.trim() !== ''
+  const folded = compact.length > 0 && hasTitle && !open
 
   // 1. Parsing super-sicuro per il campo "hide" (previene crash se undefined)
   const hideOptions = Array.isArray(blok.hide)
@@ -53,6 +63,7 @@ export default function Text({ blok, parent }: TextComponentProps) {
       className={textClasses({
         order: orderAttr,
         justify: blok.justify as JustifyVariant | undefined,
+        fluid: !!size,
         sm: isWrapperChild ? undefined : (widthItems[0] as WidthVariant | undefined),
         md: isWrapperChild ? undefined : (widthItems[1] as WidthVariant | undefined),
         lg: isWrapperChild ? undefined : (widthItems[2] as WidthVariant | undefined),
@@ -66,19 +77,39 @@ export default function Text({ blok, parent }: TextComponentProps) {
         <div className={titleClasses({ hide: hideTitle })}>
           {compiler(blok.title, {
             wrapper: null,
-            overrides: Typography({ ...typography, heading: style?.title }),
+            overrides: Typography({ ...typography, heading: style?.title, levels: size?.headings }),
           })}
         </div>
       ) : null}
 
       {typeof blok.description === 'string' && blok.description.trim() !== '' ? (
-        <div className={descriptionClasses({ hide: hideDescription })}>
+        <div
+          id={`${blok._uid}-description`}
+          className={descriptionClasses({
+            hide: hideDescription,
+            spacing: (['sm', 'md', 'lg'] as const).find((value) => value === blok.spacing),
+            readable: typography.font === 'sans',
+            class: folded ? hideOnClasses(compact) : undefined,
+          })}
+        >
           {compiler(blok.description, {
             wrapper: null,
-            overrides: Typography({ ...typography, size: style?.description }),
+            overrides: Typography({ ...typography, size: style?.description, body: size?.body }),
           })}
         </div>
       ) : null}
+
+      {folded && typeof blok.description === 'string' && blok.description.trim() !== '' && (
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-controls={`${blok._uid}-description`}
+          onClick={() => setOpen(true)}
+          className={`hidden self-start underline underline-offset-4 decoration-1 type-body font-semibold ${showOnClasses(compact)}`}
+        >
+          Leggi di più
+        </button>
+      )}
     </article>
   )
 }
@@ -98,6 +129,16 @@ const titleClasses = tv({
 const descriptionClasses = tv({
   base: 'space-y-2 text-description-blur',
   variants: {
+    // Spaziatura tra i paragrafi, in proporzione alla misura del testo
+    spacing: {
+      sm: 'space-y-[0.5em]',
+      md: 'space-y-[1em]',
+      lg: 'space-y-[1.75em]',
+    },
+    // Con Sans il testo è in Playfair: righe non più lunghe di 70 caratteri
+    readable: {
+      true: 'max-w-[70ch]',
+    },
     hide: {
       true: 'hidden sm:block',
     },
@@ -107,6 +148,10 @@ const descriptionClasses = tv({
 const textClasses = tv({
   base: 'flex-1 flex flex-col align-stretch gap-2 lg:gap-4 col-span-12 min-w-32 text-left sm:order-none',
   variants: {
+    // Dimensione con la scala fluida: le misure seguono la larghezza del blocco
+    fluid: {
+      true: 'text-fluid',
+    },
     justify: {
       right: 'sm:text-right',
       center: 'sm:text-center',

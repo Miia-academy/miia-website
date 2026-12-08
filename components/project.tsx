@@ -8,7 +8,7 @@ import { responsiveImage } from '@modules/images'
 import NextLink from 'next/link'
 import { useGoBack } from '@modules/navigation'
 import { Typography } from './typography'
-import { HideMobile } from '@components/hide-mobile'
+import { BlockVisibility } from '@components/block-visibility'
 
 interface ProjectProps {
   blok: ProjectBlok
@@ -99,9 +99,9 @@ export default function Project({ blok, fullSlug }: ProjectProps) {
       <div className="w-full">
         {blok.body &&
           blok.body.map((nestedBlok) => (
-            <HideMobile key={nestedBlok._uid} blok={nestedBlok as any}>
+            <BlockVisibility key={nestedBlok._uid} blok={nestedBlok as any}>
               <StoryblokComponent blok={nestedBlok} parent={nestedBlok.component} />
-            </HideMobile>
+            </BlockVisibility>
           ))}
       </div>
 
