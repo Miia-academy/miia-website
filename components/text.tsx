@@ -146,7 +146,7 @@ const descriptionClasses = tv({
 })
 
 const textClasses = tv({
-  base: 'flex-1 flex flex-col align-stretch gap-2 lg:gap-4 col-span-12 min-w-32 text-left sm:order-none',
+  base: 'flex-1 flex flex-col align-stretch gap-2 lg:gap-4 col-span-12 min-w-32 sm:order-none',
   variants: {
     // Dimensione con la scala fluida: le misure seguono la larghezza del blocco
     fluid: {

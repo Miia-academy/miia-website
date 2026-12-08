@@ -71,7 +71,8 @@ export default function Wrapper({ blok, theme, parent, onBackground }: WrapperCo
         justify: justifyKey as any,
         spacing,
         rowAlign: row ? align : undefined,
-        columnAlign: row ? undefined : align,
+        // Con lo sfondo, senza scelta, i contenuti stanno in basso come sempre
+        columnAlign: row ? undefined : (align ?? (background ? 'end' : undefined)),
         ownTheme,
         card: !!blok.card,
         padded: !!blok.card || !!ownTheme,
@@ -155,15 +156,17 @@ const classes = tv({
     },
     hasBackground: {
       // Uso della tecnica pseudo-element con inset negativo
-      true: "relative aspect-4/3 shadow-inner z-0 rounded-xl p-3 md:p-6 overflow-hidden justify-end [&_article]:flex-none [&_article]:gap-1 [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-3 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
+      true: "relative aspect-4/3 shadow-inner z-0 rounded-xl p-3 md:p-6 overflow-hidden [&_article]:flex-none [&_article]:gap-1 [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-3 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
     },
+    // Giustifica: posizione orizzontale degli elementi e allineamento dei testi
+    // (il testo lo eredita, a meno che il Testo non abbia la sua Giustifica)
     justify: {
-      'items-right': 'sm:items-end',
-      'items-center': 'sm:items-center',
+      'items-right': 'sm:items-end sm:text-right',
+      'items-center': 'sm:items-center sm:text-center',
       'items-left': 'sm:items-start',
-      'justify-right': 'sm:justify-start',
-      'justify-center': 'sm:justify-center',
-      'justify-left': 'sm:justify-end',
+      'justify-right': 'sm:justify-end sm:text-right',
+      'justify-center': 'sm:justify-center sm:text-center',
+      'justify-left': 'sm:justify-start',
     },
     order: {
       none: 'order-none',
