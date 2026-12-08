@@ -117,34 +117,19 @@
 }
 
 /*
- * Scala fluida della Dimensione del Testo (doc "Blocchi del sito", 05/12/2026).
- * Le misure nascono da una scala, come Utopia: rapporto 1,2 su 16px quando il
- * blocco è largo 320px, 1,333 su 18px quando è largo 1280px, e in mezzo
- * crescono senza salti. Contano la larghezza del blocco (unità cqi, container
- * query) e non quella della finestra, quindi un titolo in una colonna stretta
- * resta proporzionato alla colonna.
+ * Testi con la Dimensione scelta (08/12/2026): le misure seguono lo schermo
+ * (scala sopra), ma in una colonna stretta i titoli più grandi non superano
+ * una quota della larghezza del blocco (unità cqi), così una parola lunga
+ * non esce dalla colonna. Nelle colonne normali vince la misura dello schermo.
  */
 @layer components {
   .text-fluid {
     container-type: inline-size;
-    --step-0: clamp(1rem, 0.9583rem + 0.2083cqi, 1.125rem);
-    --step-1: clamp(1.2rem, 1.1001rem + 0.4994cqi, 1.4996rem);
-    --step-2: clamp(1.44rem, 1.2537rem + 0.9317cqi, 1.999rem);
-    --step-3: clamp(1.728rem, 1.4158rem + 1.5611cqi, 2.6647rem);
-    --step-4: clamp(2.0736rem, 1.5808rem + 2.464cqi, 3.552rem);
-    --step-5: clamp(2.4883rem, 1.7395rem + 3.7442cqi, 4.7348rem);
-    --step-6: clamp(2.986rem, 1.8775rem + 5.5425cqi, 6.3115rem);
-    --step-small: clamp(0.875rem, 0.8333rem + 0.2083cqi, 1rem);
   }
 
-  .type-step-6 { font-size: var(--step-6); line-height: 1; font-weight: 900; }
-  .type-step-5 { font-size: var(--step-5); line-height: 1.05; font-weight: 900; }
-  .type-step-4 { font-size: var(--step-4); line-height: 1.1; font-weight: 800; }
-  .type-step-3 { font-size: var(--step-3); line-height: 1.15; font-weight: 700; }
-  .type-step-2 { font-size: var(--step-2); line-height: 1.2; font-weight: 700; }
-  .type-step-1 { font-size: var(--step-1); line-height: 1.5; }
-  .type-step-0 { font-size: var(--step-0); line-height: 1.6; }
-  .type-step-small { font-size: var(--step-small); line-height: 1.5; }
+  .text-fluid .type-cover { font-size: min(clamp(3rem, 1.4rem + 5.5vw, 6.5rem), 18cqi); }
+  .text-fluid .type-display { font-size: min(clamp(2.75rem, 1.7rem + 3.5vw, 4.5rem), 15cqi); }
+  .text-fluid .type-title-1 { font-size: min(clamp(2.25rem, 1.35rem + 3vw, 3.75rem), 12cqi); }
 
   /* A capo curati: titoli su righe di lunghezza simile, niente parola sola in fondo ai paragrafi */
   .text-fluid :is(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
