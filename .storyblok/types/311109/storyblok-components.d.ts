@@ -403,7 +403,7 @@ export interface Text {
   text_style?: "" | "cover" | "highlight" | "standard" | "section" | "compact";
   font?: "" | "serif" | "sans";
   widths?: ("" | "auto" | "1/4" | "1/3" | "1/2" | "2/3" | "3/4" | "1/1")[];
-  size?: "" | "lg" | "md" | "sm";
+  size?: "" | "lg" | "sm";
   hide_on?: ("" | "phone" | "tablet" | "desktop")[];
   compact?: ("" | "phone" | "tablet" | "desktop")[];
   reorder?: string;

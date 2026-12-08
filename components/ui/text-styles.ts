@@ -28,12 +28,14 @@ export function textStyle(value?: string): TextStyleClasses | undefined {
 }
 
 /**
- * Dimensione del Testo (campo "size", 05/12/2026): Grande, Media o Piccola,
- * dalla scala fluida di styles/globals.css (.text-fluid). Il titolo h1 prende
- * la misura della dimensione e h2, h3 scendono di un passo ciascuno.
+ * Dimensione del Testo (campo "size"): Grande o Piccola. Seguono lo schermo
+ * come le misure di sempre (08/12/2026): Grande un passo sopra il vuoto,
+ * Piccola un passo sotto, h2 e h3 scendono di un passo. Media è stata tolta
+ * perché era uguale al vuoto: un vecchio valore "md" vale come vuoto.
+ * In una colonna stretta i titoli grandi si riducono (.text-fluid).
  * Vuoto: le misure di sempre, con il titolo che segue il livello (#, ##, ###).
  */
-export type TextSize = 'lg' | 'md' | 'sm'
+export type TextSize = 'lg' | 'sm'
 
 export interface TextSizeClasses {
   headings: { h1: string; h2: string; h3: string; h4: string; h5: string; h6: string }
@@ -41,17 +43,15 @@ export interface TextSizeClasses {
 }
 
 export const TEXT_SIZES: Record<TextSize, TextSizeClasses> = {
+  // Un passo sopra il vuoto: h1 grande come una copertina
   lg: {
-    headings: { h1: 'type-step-6', h2: 'type-step-5', h3: 'type-step-4', h4: 'type-step-3', h5: 'type-step-2', h6: 'type-step-2' },
-    body: 'type-step-1',
+    headings: { h1: 'type-cover', h2: 'type-display', h3: 'type-title-1', h4: 'type-title-2', h5: 'type-title-3', h6: 'type-title-3' },
+    body: 'type-body-lg',
   },
-  md: {
-    headings: { h1: 'type-step-4', h2: 'type-step-3', h3: 'type-step-2', h4: 'type-step-2', h5: 'type-step-1', h6: 'type-step-1' },
-    body: 'type-step-0',
-  },
+  // Un passo sotto il vuoto
   sm: {
-    headings: { h1: 'type-step-2', h2: 'type-step-1', h3: 'type-step-1', h4: 'type-step-0', h5: 'type-step-0', h6: 'type-step-0' },
-    body: 'type-step-small',
+    headings: { h1: 'type-title-2', h2: 'type-title-3', h3: 'type-title-4', h4: 'type-subtitle', h5: 'type-subtitle', h6: 'type-subtitle' },
+    body: 'type-body-sm',
   },
 }
 
