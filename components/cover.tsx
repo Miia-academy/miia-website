@@ -21,16 +21,19 @@ interface CoverComponentProps {
 }
 
 /**
- * Copertina della pagina: i Contenuti, o la Versione il cui campo ID
+ * Copertina della pagina: i Contenuti, o la Variante il cui campo ID
  * corrisponde al codice dell'indirizzo (vedi modules/cover.ts).
- * Nel Visual Editor sotto la predefinita compaiono anche tutte le Varianti,
- * ognuna con il suo codice, per lavorarci senza cambiare indirizzo.
+ * Nel Visual Editor sopra la copertina compaiono delle schede, Predefinita e
+ * un ID per Variante, per vederne una alla volta senza cambiare indirizzo.
  */
 export default function Cover({ blok }: CoverComponentProps) {
   const { code, creative } = useContext(CoverContext)
   const { sections } = pickCover(blok, code)
   const inEditor = useInEditor()
   const versions = inEditor && !code ? blok.versions || [] : []
+  const [tab, setTab] = useState<string>('')
+  const chosen = versions.find((section) => section._uid === tab)
+  const shown = chosen ? [chosen] : sections
 
   return (
     <div
@@ -39,18 +42,53 @@ export default function Cover({ blok }: CoverComponentProps) {
       // The creatives script reads the codes of the versions from here
       data-cover-codes={creative ? coverCodes(blok).join(',') : undefined}
     >
-      {sections.map((section) => (
+      {versions.length > 0 && (
+        <CoverTabs versions={versions} selected={chosen?._uid ?? ''} onSelect={setTab} />
+      )}
+      {shown.map((section) => (
         <CoverSectionView key={section._uid} section={section} />
       ))}
-      {versions.map((section) => (
-        <div key={section._uid}>
-          <p className="bg-neutral-900 px-6 py-2 text-sm text-neutral-200">
-            Variante <b>{coverCode(section.id) || 'senza ID'}</b>
-            {coverCode(section.id) && <> · si vede con ?{COVER_PARAM}={coverCode(section.id)}</>}
-          </p>
-          <CoverSectionView section={section} />
-        </div>
+    </div>
+  )
+}
+
+/** Schede del Visual Editor: Predefinita e una per Variante, con l'indirizzo che la mostra. */
+function CoverTabs({
+  versions,
+  selected,
+  onSelect,
+}: {
+  versions: CoverSection[]
+  selected: string
+  onSelect: (uid: string) => void
+}) {
+  const tabs = [{ uid: '', label: 'Predefinita' }, ...versions.map((v) => ({ uid: v._uid, label: coverCode(v.id) || 'senza ID' }))]
+  const current = versions.find((v) => v._uid === selected)
+  const currentCode = current ? coverCode(current.id) : ''
+  return (
+    <div className="flex flex-wrap items-center gap-2 bg-neutral-900 px-4 py-2 text-sm text-neutral-200" role="tablist">
+      <span className="mr-2 text-neutral-400">Copertina</span>
+      {tabs.map((tab) => (
+        <button
+          key={tab.uid || 'default'}
+          type="button"
+          role="tab"
+          aria-selected={tab.uid === selected}
+          onClick={() => onSelect(tab.uid)}
+          className={
+            tab.uid === selected
+              ? 'rounded-full bg-white px-3 py-1 font-semibold text-neutral-900'
+              : 'rounded-full px-3 py-1 hover:bg-neutral-700'
+          }
+        >
+          {tab.label}
+        </button>
       ))}
+      {currentCode && (
+        <span className="ml-auto text-neutral-400">
+          sul sito con ?{COVER_PARAM}={currentCode}
+        </span>
+      )}
     </div>
   )
 }
