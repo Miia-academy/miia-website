@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { StoryblokComponent, storyblokEditable } from '@storyblok/react'
 import { BlockVisibility } from '@components/block-visibility'
-import { COVER_PARAM, CREATIVE_FORMATS, coverCode, coverCodes, pickCover, type CreativeFormat } from '@modules/cover'
+import { CREATIVE_FORMATS, coverCode, coverCodes, pickCover, type CreativeFormat } from '@modules/cover'
 import { CreativeFrame } from '@components/creative-frame'
 import { CoverContext } from '@modules/cover-context'
 
@@ -57,7 +57,7 @@ export default function Cover({ blok }: CoverComponentProps) {
         />
       )}
       {adFormat ? (
-        <CreativeFrame width={adFormat.width} height={adFormat.height}>
+        <CreativeFrame width={adFormat.width} height={adFormat.height} density={adFormat.scale}>
           <CoverContext.Provider value={{ code, creative: true }}>
             <div className="min-h-screen [&>section]:!min-h-screen">
               {shown.map((section) => (
@@ -74,8 +74,8 @@ export default function Cover({ blok }: CoverComponentProps) {
 }
 
 /**
- * Schede del Visual Editor: Predefinita e una per Variante, con l'indirizzo
- * che la mostra; sotto, Pagina o uno dei formati delle creatività ADV.
+ * Barra del Visual Editor, una riga compatta: a sinistra la Vista (Pagina o
+ * un formato delle creatività ADV) a tendina, poi Predefinita e una scheda per Variante.
  */
 function CoverTabs({
   versions,
@@ -92,21 +92,24 @@ function CoverTabs({
 }) {
   const tabs = [
     { uid: '', label: 'Predefinita' },
-    ...versions.map((v) => ({
-      uid: v._uid,
-      label: coverCode(v.id) || 'senza ID',
-    })),
-  ]
-  const current = versions.find((v) => v._uid === selected)
-  const currentCode = current ? coverCode(current.id) : ''
-  const views = [
-    { id: '' as const, label: 'Pagina' },
-    ...CREATIVE_FORMATS.map((f) => ({ id: f.id, label: `ADV ${f.label}` })),
+    ...versions.map((v) => ({ uid: v._uid, label: coverCode(v.id) || 'senza ID' })),
   ]
   return (
-    <div className="bg-neutral-900 text-sm text-neutral-200">
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2" role="tablist">
-        <span className="mr-2 text-neutral-400">Copertina</span>
+    <div className="flex flex-wrap items-center gap-1 bg-neutral-900 px-2 py-1 text-xs text-neutral-200">
+      <select
+        aria-label="Vista"
+        value={format}
+        onChange={(event) => onFormat(event.target.value as CreativeFormat['id'] | '')}
+        className="mr-1 rounded bg-neutral-800 px-1.5 py-0.5 text-xs text-neutral-100 outline-none"
+      >
+        <option value="">Pagina</option>
+        {CREATIVE_FORMATS.map((f) => (
+          <option key={f.id} value={f.id}>
+            ADV {f.label}
+          </option>
+        ))}
+      </select>
+      <div className="flex flex-wrap items-center gap-1" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.uid || 'default'}
@@ -116,35 +119,11 @@ function CoverTabs({
             onClick={() => onSelect(tab.uid)}
             className={
               tab.uid === selected
-                ? 'rounded-full bg-white px-3 py-1 font-semibold text-neutral-900'
-                : 'rounded-full px-3 py-1 hover:bg-neutral-700'
+                ? 'rounded-full bg-white px-2 py-0.5 font-semibold text-neutral-900'
+                : 'rounded-full px-2 py-0.5 hover:bg-neutral-700'
             }
           >
             {tab.label}
-          </button>
-        ))}
-        {currentCode && (
-          <span className="ml-auto text-neutral-400">
-            sul sito con ?{COVER_PARAM}={currentCode}
-          </span>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-neutral-700 px-4 py-2" role="tablist">
-        <span className="mr-2 text-neutral-400">Vista</span>
-        {views.map((view) => (
-          <button
-            key={view.id || 'page'}
-            type="button"
-            role="tab"
-            aria-selected={view.id === format}
-            onClick={() => onFormat(view.id)}
-            className={
-              view.id === format
-                ? 'rounded-full bg-white px-3 py-1 font-semibold text-neutral-900'
-                : 'rounded-full px-3 py-1 hover:bg-neutral-700'
-            }
-          >
-            {view.label}
           </button>
         ))}
       </div>

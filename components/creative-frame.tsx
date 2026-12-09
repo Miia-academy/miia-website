@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+// Pixel finali più grandi tra i formati: Link è il più largo, Storia il più alto
+const MAX_OUTPUT = { width: 1200, height: 1920 }
+
 /**
  * Anteprima di una creatività nel Visual Editor: i contenuti si disegnano in
  * un iframe grande come il formato, così le misure che dipendono dallo schermo
  * (breakpoint, min-h-screen) sono quelle dello screenshot vero. È un portale
- * React, quindi segue le modifiche dell'editor senza salvare. Il riquadro è
- * rimpicciolito per stare nella pagina.
+ * React, quindi segue le modifiche dell'editor senza salvare. Tutti i formati
+ * sono rimpiccioliti con lo stesso rapporto sui pixel dell'immagine finale,
+ * scelto perché il più grande (1200 di larghezza, 1920 di altezza) stia nella pagina.
  */
-export function CreativeFrame({ width, height, children }: { width: number; height: number; children: ReactNode }) {
+export function CreativeFrame({
+  width,
+  height,
+  density,
+  children,
+}: {
+  width: number
+  height: number
+  // Densità dello screenshot: i pixel finali sono width × density
+  density: number
+  children: ReactNode
+}) {
   const frame = useRef<HTMLIFrameElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [body, setBody] = useState<HTMLElement | null>(null)
@@ -28,19 +43,20 @@ export function CreativeFrame({ width, height, children }: { width: number; heig
     setBody(doc.body)
   }
 
-  // Il riquadro sta nella larghezza disponibile e in tre quarti dell'altezza della finestra
+  // Stesso rapporto per tutti i formati, sui pixel finali (massimo metà grandezza)
   useEffect(() => {
     const fit = () => {
-      const available = box.current?.parentElement?.clientWidth || width
-      setScale(Math.min(1, (available - 32) / width, (window.innerHeight * 0.75) / height))
+      const available = (box.current?.parentElement?.clientWidth || 1200) - 32
+      const ratio = Math.min(0.5, available / MAX_OUTPUT.width, (window.innerHeight * 0.7) / MAX_OUTPUT.height)
+      setScale(ratio * density)
     }
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [width, height])
+  }, [density])
 
   return (
-    <div className="flex justify-center bg-neutral-800 py-4">
+    <div className="flex justify-center bg-neutral-800 py-3">
       <div ref={box} style={{ width: width * scale, height: height * scale }} className="overflow-hidden">
         <iframe
           ref={frame}
