@@ -82,7 +82,7 @@ export default function Cover({ blok }: CoverComponentProps) {
 }
 
 /**
- * Barra del Visual Editor, una riga compatta: a sinistra la Vista (Pagina o
+ * Barra del Visual Editor, fluttuante in basso (così non la coprono le etichette di Storyblok), compatta: a sinistra la Vista (Pagina o
  * un formato delle creatività ADV) a tendina, poi Predefinita e una scheda per Variante.
  */
 function CoverTabs({
@@ -104,7 +104,7 @@ function CoverTabs({
   ]
   return (
     <div
-      className="flex flex-wrap items-center gap-1 bg-neutral-900 px-2 py-1 text-xs text-neutral-200"
+      className="fixed bottom-4 left-1/2 z-[60] flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center gap-1 rounded-full bg-neutral-900/95 px-2 py-1 text-xs text-neutral-200 shadow-large"
       // L'editor di Storyblok non deve vedere i clic sulla barra (selezionerebbe un blocco)
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
