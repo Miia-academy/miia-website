@@ -133,7 +133,7 @@ const tagClasses = tv({
     },
     hasBackground: {
       // Uso della tecnica pseudo-element con inset negativo
-      true: "relative z-0 py-0 min-h-cover [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-4 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
+      true: "relative z-0 py-0 min-h-cover [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur]:w-fit [&_.text-description-blur]:max-w-full sm:[&_.text-description-blur]:[align-self:var(--ji,flex-start)] [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-4 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
     },
     singleSection: {
       true: 'min-h-cover',

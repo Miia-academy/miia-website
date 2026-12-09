@@ -174,7 +174,7 @@ const classes = tv({
     },
     hasBackground: {
       // Uso della tecnica pseudo-element con inset negativo
-      true: "relative aspect-4/3 shadow-inner z-0 rounded-xl p-3 md:p-6 overflow-hidden [&_article]:flex-none [&_article]:gap-1 [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-3 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
+      true: "relative aspect-4/3 shadow-inner z-0 rounded-xl p-3 md:p-6 overflow-hidden [&_article]:flex-none [&_article]:gap-1 [&_.text-description-blur]:relative [&_.text-description-blur]:z-0 [&_.text-description-blur]:w-fit [&_.text-description-blur]:max-w-full sm:[&_.text-description-blur]:[align-self:var(--ji,flex-start)] [&_.text-description-blur::before]:content-[''] [&_.text-description-blur::before]:absolute [&_.text-description-blur::before]:-inset-3 [&_.text-description-blur::before]:-z-10 [&_.text-description-blur::before]:backdrop-blur-sm [&_.text-description-blur::before]:rounded-3xl",
     },
     // Riquadro (dopo hasBackground, così la forma scelta vince sugli angoli dello sfondo)
     frameBorder: {

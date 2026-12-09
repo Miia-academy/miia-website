@@ -231,3 +231,16 @@
 /* Creatività ADV: misure dal formato (modules/cover.ts adTypeSizes) */
 .cover-ad .type-cover { font-size: var(--ad-title) !important; }
 .cover-ad :has(> .type-cover) ~ *, .cover-ad :has(> .type-cover) ~ * * { font-size: var(--ad-body) !important; }
+
+/*
+ * Sfocatura dietro la descrizione sopra uno sfondo (section.tsx, wrapper.tsx):
+ * il riquadro è largo quanto la riga più lunga e sfuma ai bordi, senza stacco.
+ */
+.text-description-blur::before {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent),
+    linear-gradient(transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent),
+    linear-gradient(transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  mask-composite: intersect;
+}
