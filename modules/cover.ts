@@ -126,3 +126,18 @@ export function versionPath(pathname: string, code: string): string {
   const path = pathname === '/' ? '' : pathname.replace(/\/+$/, '')
   return `${VERSION_PREFIX}/${code}${path}`
 }
+
+/**
+ * Formati delle creatività per le ADV, in pixel CSS: lo screenshot li moltiplica
+ * per `scale`, così il testo si impagina come su un telefono e l'immagine esce nitida.
+ * Gli stessi di scripts/creativita.mjs; nel Visual Editor l'interruttore ADV
+ * mostra la copertina in questi riquadri.
+ */
+export const CREATIVE_FORMATS = [
+  { id: 'link', label: 'Link 1200×630', width: 1200, height: 630, scale: 1 },
+  { id: 'quadrato', label: 'Quadrato 1080×1080', width: 540, height: 540, scale: 2 },
+  { id: 'verticale', label: 'Verticale 1080×1350', width: 540, height: 675, scale: 2 },
+  { id: 'storia', label: 'Storia 1080×1920', width: 540, height: 960, scale: 2 },
+] as const
+
+export type CreativeFormat = (typeof CREATIVE_FORMATS)[number]
