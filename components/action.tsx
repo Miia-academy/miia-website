@@ -53,7 +53,10 @@ export default function Action({ blok, parent, size }: ActionComponentProps) {
         size={size}
         isExternal={!!blok.external}
         color={(blok.color as any) || 'default'}
-        className="col-auto text-medium min-w-fit cursor-pointer gap-2"
+        className={`col-auto text-medium min-w-fit cursor-pointer gap-2 ${
+          // Grigio predefinito: nel tema chiaro più scuro con testo bianco (Miia, 09/12)
+          !blok.color ? 'bg-zinc-600 text-white dark:bg-default dark:text-default-foreground' : ''
+        }`}
         {...storyblokEditable(blok as any)}
       >
         {Label}
