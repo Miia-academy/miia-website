@@ -227,3 +227,7 @@
   .section-justify > .xl\:col-span-11, .section-justify > .contents > .xl\:col-span-11 { width: calc((100% + var(--gap)) * 11 / 12 - var(--gap)); }
   .section-justify > .xl\:col-span-12, .section-justify > .contents > .xl\:col-span-12 { width: 100%; }
 }
+
+/* Creatività ADV: misure dal formato (modules/cover.ts adTypeSizes) */
+.cover-ad .type-cover { font-size: var(--ad-title) !important; }
+.cover-ad :has(> .type-cover) ~ *, .cover-ad :has(> .type-cover) ~ * * { font-size: var(--ad-body) !important; }

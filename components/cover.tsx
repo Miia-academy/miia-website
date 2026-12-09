@@ -1,7 +1,7 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState, type CSSProperties } from 'react'
 import { StoryblokComponent, storyblokEditable } from '@storyblok/react'
 import { BlockVisibility } from '@components/block-visibility'
-import { CREATIVE_FORMATS, coverCode, coverCodes, pickCover, type CreativeFormat } from '@modules/cover'
+import { CREATIVE_FORMATS, adTypeSizes, coverCode, coverCodes, pickCover, type CreativeFormat } from '@modules/cover'
 import { CreativeFrame } from '@components/creative-frame'
 import { CoverContext } from '@modules/cover-context'
 
@@ -33,6 +33,7 @@ export default function Cover({ blok }: CoverComponentProps) {
   const { code, creative } = useContext(CoverContext)
   const { sections } = pickCover(blok, code)
   const inEditor = useInEditor()
+  const viewport = useAdSizes(!!creative)
   const versions = inEditor && !code ? blok.versions || [] : []
   const [tab, setTab] = useState<string>('')
   const [format, setFormat] = useState<CreativeFormat['id'] | ''>('')
@@ -43,7 +44,8 @@ export default function Cover({ blok }: CoverComponentProps) {
   return (
     <div
       {...storyblokEditable(blok as any)}
-      className={creative ? 'min-h-screen [&>section]:!min-h-screen' : undefined}
+      className={creative ? 'cover-ad min-h-screen [&>section]:!min-h-screen' : undefined}
+      style={creative ? (viewport as CSSProperties) : undefined}
       // The creatives script reads the codes of the versions from here
       data-cover-codes={creative ? coverCodes(blok).join(',') : undefined}
     >
@@ -59,7 +61,10 @@ export default function Cover({ blok }: CoverComponentProps) {
       {adFormat ? (
         <CreativeFrame width={adFormat.width} height={adFormat.height} density={adFormat.scale}>
           <CoverContext.Provider value={{ code, creative: true }}>
-            <div className="min-h-screen [&>section]:!min-h-screen">
+            <div
+              className="cover-ad min-h-screen [&>section]:!min-h-screen"
+              style={adTypeSizes(adFormat.width, adFormat.height) as CSSProperties}
+            >
               {shown.map((section) => (
                 <CoverSectionView key={section._uid} section={section} />
               ))}
@@ -146,4 +151,13 @@ function useInEditor() {
     setInEditor(window.self !== window.top && window.location.search.includes('_storyblok'))
   }, [])
   return inEditor
+}
+
+/** Misure del testo dalla finestra, nelle pagine per le creatività (dopo il caricamento). */
+function useAdSizes(creative: boolean) {
+  const [sizes, setSizes] = useState<Record<string, string> | undefined>()
+  useEffect(() => {
+    if (creative) setSizes(adTypeSizes(window.innerWidth, window.innerHeight))
+  }, [creative])
+  return sizes
 }
