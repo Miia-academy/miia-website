@@ -145,10 +145,10 @@ export type CreativeFormat = (typeof CREATIVE_FORMATS)[number]
 /**
  * Misure del testo nelle creatività ADV: seguono l'area del formato (larghezza
  * e altezza insieme), non solo la larghezza come nella pagina. Il titolo non
- * supera circa metà dell'altezza su 5 righe; descrizione in proporzione.
+ * supera circa il 55% dell'altezza su 5 righe; descrizione in proporzione.
  */
 export function adTypeSizes(width: number, height: number): Record<string, string> {
-  const title = Math.round(Math.min(0.096 * Math.sqrt(width * height), 0.095 * height))
+  const title = Math.round(Math.min(0.096 * Math.sqrt(width * height), 0.115 * height))
   const body = Math.max(16, Math.round(title * 0.36))
   return { '--ad-title': `${title}px`, '--ad-body': `${body}px` }
 }

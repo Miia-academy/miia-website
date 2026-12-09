@@ -42,13 +42,8 @@ export default function Cover({ blok }: CoverComponentProps) {
   const adFormat = versions.length > 0 ? CREATIVE_FORMATS.find((f) => f.id === format) : undefined
 
   return (
-    <div
-      {...storyblokEditable(blok as any)}
-      className={creative ? 'cover-ad min-h-screen [&>section]:!min-h-screen' : undefined}
-      style={creative ? (viewport as CSSProperties) : undefined}
-      // The creatives script reads the codes of the versions from here
-      data-cover-codes={creative ? coverCodes(blok).join(',') : undefined}
-    >
+    <>
+      {/* Fuori dal blocco modificabile: un clic sulla barra non seleziona la Copertina nell'editor */}
       {versions.length > 0 && (
         <CoverTabs
           versions={versions}
@@ -58,23 +53,31 @@ export default function Cover({ blok }: CoverComponentProps) {
           onFormat={setFormat}
         />
       )}
-      {adFormat ? (
-        <CreativeFrame width={adFormat.width} height={adFormat.height} density={adFormat.scale}>
-          <CoverContext.Provider value={{ code, creative: true }}>
-            <div
-              className="cover-ad min-h-screen [&>section]:!min-h-screen"
-              style={adTypeSizes(adFormat.width, adFormat.height) as CSSProperties}
-            >
-              {shown.map((section) => (
-                <CoverSectionView key={section._uid} section={section} />
-              ))}
-            </div>
-          </CoverContext.Provider>
-        </CreativeFrame>
-      ) : (
-        shown.map((section) => <CoverSectionView key={section._uid} section={section} />)
-      )}
-    </div>
+      <div
+        {...storyblokEditable(blok as any)}
+        className={creative ? 'cover-ad min-h-screen [&>section]:!min-h-screen' : undefined}
+        style={creative ? (viewport as CSSProperties) : undefined}
+        // The creatives script reads the codes of the versions from here
+        data-cover-codes={creative ? coverCodes(blok).join(',') : undefined}
+      >
+        {adFormat ? (
+          <CreativeFrame width={adFormat.width} height={adFormat.height} density={adFormat.scale}>
+            <CoverContext.Provider value={{ code, creative: true }}>
+              <div
+                className="cover-ad min-h-screen [&>section]:!min-h-screen"
+                style={adTypeSizes(adFormat.width, adFormat.height) as CSSProperties}
+              >
+                {shown.map((section) => (
+                  <CoverSectionView key={section._uid} section={section} />
+                ))}
+              </div>
+            </CoverContext.Provider>
+          </CreativeFrame>
+        ) : (
+          shown.map((section) => <CoverSectionView key={section._uid} section={section} />)
+        )}
+      </div>
+    </>
   )
 }
 
@@ -100,7 +103,12 @@ function CoverTabs({
     ...versions.map((v) => ({ uid: v._uid, label: coverCode(v.id) || 'senza ID' })),
   ]
   return (
-    <div className="flex flex-wrap items-center gap-1 bg-neutral-900 px-2 py-1 text-xs text-neutral-200">
+    <div
+      className="flex flex-wrap items-center gap-1 bg-neutral-900 px-2 py-1 text-xs text-neutral-200"
+      // L'editor di Storyblok non deve vedere i clic sulla barra (selezionerebbe un blocco)
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
       <select
         aria-label="Vista"
         value={format}
