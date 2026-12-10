@@ -50,4 +50,4 @@ next-env.d.ts
 
 # Local docs
 /docs
-/docs/*
+/docs/*/creativita/
