@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { SITE_NAME, SITE_URL } from '@config/site'
+import { visiblePath } from '@modules/cover'
 
 const defaultMeta = {
   title: 'MIIA, corsi di interior design e fashion design',
@@ -49,7 +50,8 @@ function shorten(text: string, max: number): string {
 
 /** Absolute address of a path: no query, no trailing slash, home as "/". */
 export function canonicalUrl(asPath: string): string {
-  let path = asPath.split(/[?#]/)[0] || '/'
+  // Versions of the cover live under an internal prefix: the canonical is the page without it
+  let path = visiblePath(asPath)
   if (path === '/index' || path === '/home') path = '/'
   if (path.length > 1) path = path.replace(/\/+$/, '')
   return path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`

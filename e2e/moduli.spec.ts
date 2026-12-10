@@ -16,6 +16,15 @@ import {
   trovaLink,
 } from './aiuti'
 
+/** Cambio pagina come dopo un clic su un link interno (router di Next.js, senza ricaricare). */
+async function vaiNelSito(page: Page, path: string) {
+  await page.evaluate((href) => (window as unknown as { next: { router: { push: (h: string) => Promise<boolean> } } }).next.router.push(href), path)
+  // Anche dopo un redirect (indirizzi vecchi dei corsi) basta aver lasciato la home
+  await page.waitForURL((url) => url.pathname !== '/', { timeout: 15_000 })
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+  await page.addStyleTag({ content: '#iubenda-cs-banner { display: none !important; }' }).catch(() => {})
+}
+
 /** Apre il primo modulo della pagina il cui pulsante corrisponde al testo. */
 async function apriModulo(page: Page, testo: RegExp) {
   const pulsanti = page.locator('button').filter({ hasText: testo })
@@ -37,7 +46,9 @@ test('Modulo di una pagina corso: provenienza della visita e casella cookie', as
   const corso =
     (await trovaLink(page, /interior-design-arredo|corso-interior-design-primo-livello/)) || (await trovaLink(page, /\/corsi\/.+/))
   test.skip(!corso, 'Nessun link a una pagina corso nella home')
-  await apri(page, corso!)
+  // Cambio pagina dentro il sito (come un clic), non un caricamento nuovo: senza consenso
+  // la provenienza resta solo in memoria e un page.goto la cancellerebbe (scelta del 19/11).
+  await vaiNelSito(page, corso!)
 
   const aperto = await apriModulo(page, /informazion|presentazion|scarica|programma|richied/i)
   test.skip(!aperto, 'Nessun modulo di informazioni o presentazione nella pagina corso')

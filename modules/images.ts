@@ -87,3 +87,26 @@ export const CARD_SIZES = '(min-width: 1024px) 420px, (min-width: 640px) 50vw, 1
 // Round portraits of teachers and students
 export const PORTRAIT_SIZES = '320px'
 export const PORTRAIT_WIDTHS = [320, 640]
+
+/** Portrait crop of a full-screen background on phones (width : height). */
+export const PORTRAIT_RATIO = 3 / 4
+export const PORTRAIT_CROP_WIDTHS = [480, 768, 1080]
+
+/**
+ * Address of a Storyblok image cut to width × height. With the focus point
+ * chosen in the asset manager ("x1:y1-x2:y2") the cut keeps that point in view,
+ * otherwise it keeps the centre.
+ */
+export function storyblokCropUrl(filename: string, width: number, height: number, focus?: string | null): string {
+  if (!originalWidth(filename)) return filename
+  const focal = focus && /^\d+x\d+:\d+x\d+$/.test(focus) ? `:focal(${focus})` : ''
+  return `${filename}/m/${Math.round(width)}x${Math.round(height)}/filters:quality(${QUALITY})${focal}`
+}
+
+/** srcSet of a portrait crop for phones, from a landscape image and its focus point. */
+export function portraitCrop(filename: string | null | undefined, focus?: string | null): string {
+  if (!filename || !originalWidth(filename)) return ''
+  return PORTRAIT_CROP_WIDTHS.map(
+    (w) => `${storyblokCropUrl(filename, w, w / PORTRAIT_RATIO, focus)} ${w}w`
+  ).join(', ')
+}

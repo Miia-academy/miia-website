@@ -50,8 +50,11 @@ test('Risposta a un dubbio cliccato in un’email, dopo l’open day', async ({ 
   await expect(page.getByText('Ecco la risposta alla tua domanda.')).toBeVisible()
   // La risposta viene da Storyblok › Datasources › "Domande open day", voce "pagamenti"
   await expect(page.locator('p').filter({ hasText: /rate/i }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: /telefonata di 15 minuti/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Iscriviti online' })).toHaveAttribute('href', '/iscrizione/interior-design-arredo')
+  // I pulsanti di HeroUI sono link <a> con role="button": si cercano come link per testo e indirizzo
+  const telefonata = page.locator('a', { hasText: /telefonata di 15 minuti/ })
+  await expect(telefonata).toBeVisible()
+  await expect(telefonata).toHaveAttribute('href', /meet\.brevo\.com/)
+  await expect(page.locator('a', { hasText: 'Iscriviti online' })).toHaveAttribute('href', '/iscrizione/interior-design-arredo')
   await controlliGrafici(page, testInfo, 'Risposta dopo open day', errori)
 })
 

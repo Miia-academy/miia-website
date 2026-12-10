@@ -9,6 +9,8 @@
  * The gap is the CSS variable --gap, set by the Wrapper for each breakpoint.
  * Below sm the child is full width, as in the grid.
  */
+import { perDevice } from '@modules/block-fields'
+
 export type WidthFraction = '1/4' | '1/3' | '1/2' | '2/3' | '3/4' | '1/1'
 
 type WidthClasses = Record<WidthFraction, string>
@@ -70,6 +72,7 @@ const fraction = (value: unknown): WidthFraction | undefined =>
   typeof value === 'string' && FRACTIONS.has(value) ? (value as WidthFraction) : undefined
 
 type WidthFields = {
+  widths?: unknown
   width?: unknown
   width_mobile?: unknown
   width_tablet?: unknown
@@ -77,12 +80,25 @@ type WidthFields = {
   width_wide?: unknown
 }
 
+const WIDTH_CHOICES = ['auto', '1/4', '1/3', '1/2', '2/3', '3/4', '1/1'] as const
+
 /**
- * Larghezze del blocco dai campi di Storyblok. I campi per dispositivo (Larghezza mobile,
- * tablet, desktop, schermo grande) vincono; se sono tutti vuoti vale il vecchio campo
- * "Larghezza", la scelta multipla in cui l'ordine è [sm, md, lg, xl].
+ * Larghezze del blocco dai campi di Storyblok.
+ *
+ * Il campo nuovo "Larghezza" (widths) vince: prima scelta telefono, seconda
+ * tablet, terza computer, le mancanti prendono l'ultima (modules/block-fields).
+ * Auto è la larghezza predefinita del blocco, cioè intera come quando il
+ * campo è vuoto.
+ * Se è vuoto valgono i campi per dispositivo di prima (Larghezza mobile,
+ * tablet, desktop, schermo grande) e poi il vecchio campo "Larghezza", la
+ * scelta multipla in cui l'ordine è [sm, md, lg, xl].
  */
 export function blokWidths(blok: WidthFields): Widths {
+  const chosen = perDevice(blok.widths, WIDTH_CHOICES)
+  if (chosen) {
+    const resolve = (value: (typeof WIDTH_CHOICES)[number]): WidthFraction => (value === 'auto' ? '1/1' : value)
+    return { base: resolve(chosen.phone), md: resolve(chosen.tablet), lg: resolve(chosen.desktop) }
+  }
   const byDevice: Widths = {
     base: fraction(blok.width_mobile),
     md: fraction(blok.width_tablet),

@@ -1,0 +1,64 @@
+name: Genera creatività
+
+# Creatività per le ADV dalla Copertina di una pagina (scripts/creativita.mjs).
+# Parte da solo alla pubblicazione in Storyblok (pages/api/creativita.ts),
+# oppure a mano: Actions › "Genera creatività" › "Run workflow".
+# Meta image in Storyblok (cartella Creatività), formati ADV in Drive (cartella Creatività);
+# le immagini restano scaricabili qui per 7 giorni.
+on:
+  workflow_dispatch:
+    inputs:
+      pagina:
+        description: 'Pagina, come in Storyblok (es. corsi/interior-design)'
+        required: true
+      sito:
+        description: "Sito da fotografare (es. https://www.miia.it o l'anteprima di develop)"
+        required: true
+        default: 'https://www.miia.it'
+      impronta:
+        description: 'Impronta della Copertina (la mette il sito, a mano lasciare vuoto)'
+        required: false
+        default: ''
+      forza:
+        description: 'Rifai anche se la Copertina non è cambiata'
+        type: boolean
+        default: false
+
+# Una sola esecuzione alla volta per pagina: l'ultima pubblicazione vince
+concurrency:
+  group: creativita-${{ inputs.pagina }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  creativita:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      STORYBLOK_MANAGEMENT: ${{ secrets.STORYBLOK_MANAGEMENT }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Creatività
+        env:
+          PAGINA: ${{ inputs.pagina }}
+          SITO: ${{ inputs.sito }}
+          IMPRONTA: ${{ inputs.impronta }}
+          FORZA: ${{ inputs.forza && '--forza' || '' }}
+        run: node scripts/creativita.mjs --pagina "$PAGINA" --sito "$SITO" --impronta "$IMPRONTA" $FORZA
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creativita
+          path: creativita/
+          retention-days: 7

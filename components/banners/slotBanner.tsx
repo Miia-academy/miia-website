@@ -7,6 +7,7 @@ import { bannerArea, bannerLink, fillText, pickForSlot, textVariables, type Bann
 import { markInPage, markUsed, removeFromPage } from '@modules/bannerMemory'
 import { bannerContext, useCalendar } from './siteBanner'
 import BannerForm from './bannerForm'
+import { visiblePath } from '@modules/cover'
 
 const COLORS = {
   chiaro: 'bg-default-100 text-neutral-900',
@@ -34,7 +35,7 @@ export default function SlotBanner({ slot }: { slot: Slot }) {
   const [choice, setChoice] = useState<Choice | null>(null)
   const [filling, setFilling] = useState(false)
   const [sent, setSent] = useState(false)
-  const path = router.asPath.split(/[?#]/)[0]
+  const path = visiblePath(router.asPath)
 
   useEffect(() => {
     setChoice(null)

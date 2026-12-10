@@ -2,7 +2,7 @@ import { it, expect } from 'vitest'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { mergeForm } from '@components/form'
-import { HideMobile } from '@components/hide-mobile'
+import { BlockVisibility } from '@components/block-visibility'
 
 const alias = { content: { component: 'form', _uid: 'a', label: 'Scarica la brochure', title: 'Brochure', tracking: 'brochure', list: ['16'], fields: [] }, uuid: 'x', name: 'Brochure', slug: 'b', full_slug: 'b' }
 
@@ -15,7 +15,7 @@ it('modulo con alias: vince quello che è scritto nel blocco', () => {
 })
 
 it('Nascondi da mobile: nascosto sotto i 480px, colonne invariate', () => {
-  const hidden = renderToStaticMarkup(h(HideMobile as any, { blok: { hide_mobile: true } }, h('p', null, 'x')))
+  const hidden = renderToStaticMarkup(h(BlockVisibility as any, { blok: { hide_mobile: true } }, h('p', null, 'x')))
   expect(hidden).toBe('<div class="contents max-sm:hidden"><p>x</p></div>')
-  expect(renderToStaticMarkup(h(HideMobile as any, { blok: {} }, h('p', null, 'x')))).toBe('<p>x</p>')
+  expect(renderToStaticMarkup(h(BlockVisibility as any, { blok: {} }, h('p', null, 'x')))).toBe('<p>x</p>')
 })
