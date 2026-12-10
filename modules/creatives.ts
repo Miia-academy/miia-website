@@ -16,6 +16,17 @@ export function validSignature(body: string, signature: unknown, secret: string)
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+/**
+ * Chiave nell'indirizzo dell'avviso (…/api/creativita?chiave=…), per i piani
+ * Storyblok che non permettono di impostare il segreto della firma.
+ */
+export function validKey(key: unknown, secret: string): boolean {
+  if (typeof key !== 'string' || !secret) return false
+  const a = Buffer.from(key)
+  const b = Buffer.from(secret)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
 interface Blok {
   component?: string
   [key: string]: unknown

@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { coverFingerprint, coverPaths, findCover, pagePath, validSignature } from '@modules/creatives'
+import { coverFingerprint, coverPaths, findCover, pagePath, validKey, validSignature } from '@modules/creatives'
 
 /**
  * Avviso di Storyblok alla pubblicazione di una storia (webhook "Story published").
@@ -7,7 +7,8 @@ import { coverFingerprint, coverPaths, findCover, pagePath, validSignature } fro
  * creatività, poi avvia su GitHub il workflow "Genera creatività", che le
  * fotografa e le salva (meta image in Storyblok, formati ADV in Drive).
  *
- * Variabili: STORYBLOK_WEBHOOK_SECRET (lo stesso dell'avviso in Storyblok),
+ * Variabili: STORYBLOK_WEBHOOK_SECRET (il segreto della firma di Storyblok, oppure
+ * la chiave scritta nell'indirizzo dell'avviso: ?chiave=…),
  * GITHUB_DISPATCH_TOKEN (token GitHub con "Actions: Read and write").
  */
 export const config = { api: { bodyParser: false } }
@@ -19,8 +20,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method !== 'POST') return res.status(405).json({ message: 'Solo POST' })
 
   const body = await rawBody(req)
-  if (!validSignature(body, req.headers['webhook-signature'], process.env.STORYBLOK_WEBHOOK_SECRET || '')) {
-    return res.status(401).json({ message: 'Firma non valida' })
+  const secret = process.env.STORYBLOK_WEBHOOK_SECRET || ''
+  if (!validSignature(body, req.headers['webhook-signature'], secret) && !validKey(req.query.chiave, secret)) {
+    return res.status(401).json({ message: 'Firma o chiave non valida' })
   }
 
   let event: { action?: string; full_slug?: string; story_id?: number }

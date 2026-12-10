@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
-import { coverPaths, findCover, pagePath, validSignature } from '@modules/creatives'
+import { coverPaths, findCover, pagePath, validKey, validSignature } from '@modules/creatives'
 
 describe('Generatore creatività', () => {
   it('controlla la firma di Storyblok', () => {
@@ -10,6 +10,13 @@ describe('Generatore creatività', () => {
     expect(validSignature(body, signature, 'altro')).toBe(false)
     expect(validSignature(body, undefined, 'segreto')).toBe(false)
     expect(validSignature(body, signature, '')).toBe(false)
+  })
+
+  it("controlla la chiave nell'indirizzo", () => {
+    expect(validKey('segreto', 'segreto')).toBe(true)
+    expect(validKey('altro', 'segreto')).toBe(false)
+    expect(validKey(['segreto'], 'segreto')).toBe(false)
+    expect(validKey('', '')).toBe(false)
   })
 
   it('trova la Copertina nel corpo della pagina', () => {
