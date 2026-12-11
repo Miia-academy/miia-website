@@ -25,7 +25,7 @@ export default function AdminLogin() {
 
       if (res.ok) {
         // Redirezione alla dashboard operativa in caso di successo
-        router.push('/admin/profilo')
+        router.push('/admin')
       } else {
         const data = await res.json()
         setError(data.message || 'Credenziali non valide.')

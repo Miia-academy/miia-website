@@ -11,7 +11,10 @@ import {
   sanitizeEventName,
   sanitizeEventProperties,
   sanitizeLists,
+  behaviourAttributes,
+  isBehaviourTrackingEnabled,
 } from '@modules/crm-form'
+import { COOKIE_PROFILO, leggiCookie } from '@modules/profilo'
 import { EVENTS, pickEventProperties, siNo, sourceEventProperties } from '@modules/brevo-events'
 import { loadOpendayDetails, type OpendayDetails } from '@modules/openday-details'
 import { domandaIscrizione } from '@modules/openday-domande'
@@ -67,7 +70,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (isSourceTrackingEnabled()) {
       Object.assign(attributes, sanitizeAttribution(source, existing))
     }
-    Object.assign(attributes, sanitizeConsent(consent, romeDate()))
+    const consentAttributes = sanitizeConsent(consent, romeDate())
+    Object.assign(attributes, consentAttributes)
+    if (isBehaviourTrackingEnabled()) {
+      const profiling = consentAttributes.CONSENSO_PROFILAZIONE === true || existing.CONSENSO_PROFILAZIONE === true
+      Object.assign(attributes, behaviourAttributes(leggiCookie(req.cookies?.[COOKIE_PROFILO]), profiling))
+    }
     // Contatto creato adesso: la data serve alle email (blocco di benvenuto)
     if (!returning) attributes.ORIGINE_CONTATTO_DATA = romeDate()
     const listIds = sanitizeLists(contact?.listIds)
