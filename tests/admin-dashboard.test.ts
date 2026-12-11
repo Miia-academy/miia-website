@@ -13,6 +13,15 @@ import { brevoFetch } from '@modules/brevo'
 import { loadOpenday } from '@modules/openday-accesso'
 import { ga4ActiveUsers } from '@modules/admin/ga4'
 import { loadDashboard } from '@modules/admin/dashboard'
+import { resetContactsCache } from '@modules/admin/contacts'
+import {
+  buildCycles,
+  currentPhase,
+  freePeriod,
+  pickPeriod,
+  previousPeriod,
+} from '@modules/admin/periods'
+import { channel, countContacts, insights, type Contatto } from '@modules/admin/contacts'
 
 const NOW = new Date('2026-12-11T15:00:00Z')
 
@@ -20,57 +29,115 @@ function evento(codice: string, inizio: string, titolo = codice) {
   return { codice, titolo, area: 'interni', livello: '', inizio: new Date(inizio), link: '', modulo: '' }
 }
 
+function contatto(id: number, creato: string, attr: Record<string, unknown>, liste = [25]): any {
+  return { id, createdAt: `${creato}T10:00:00+01:00`, listIds: liste, attributes: attr }
+}
+
+const CONTACTS = [
+  contatto(1, '2026-11-20', { BROCHURE_DATA: '2026-11-20', INTERESSE_AREA: 'interior', INTERESSE_SCOPO: ['lavoro'], NEWSLETTER: true, ORIGINE_SORGENTE: 'facebook', ORIGINE_MEZZO: 'paid' }, [15, 25]),
+  contatto(2, '2026-12-02', { OPENDAY_DATA: '2026-12-14', INTERESSE_AREA: 'interior', INTERESSE_INIZIO: ['prossima'], ORIGINE_SORGENTE: 'google', ORIGINE_MEZZO: 'cpc' }, [16]),
+  contatto(3, '2026-11-01', { OPENDAY_DATA: '2026-11-16', OPENDAY_PRESENTE: true, INTERESSE_AREA: 'fashion', FINALITA: ['aggiornamento'] }, [16]),
+  contatto(4, '2026-12-05', { NEWSLETTER: true }, [42]), // diplomato: non è un possibile studente
+]
+
 beforeEach(() => {
+  resetContactsCache()
   vi.stubEnv('DATABASE_URL', 'postgres://test')
-  sqlMock.mockReset().mockResolvedValue([
-    { iniziate: 40, iniziate_periodo: 12, in_bozza: 25, iscritti: 15, iscritti_periodo: 4 },
-  ])
-  vi.mocked(brevoFetch).mockReset().mockImplementation(async (_url: string, opts?: any) => {
-    const p = opts?.params || {}
-    if (p.filter?.startsWith('equals(OPENDAY_DATA')) return { count: 7 }
-    if (p.filter === 'equals(NEWSLETTER,true)') return { count: p.createdSince ? 9 : 254 }
-    if (p.listIds === 15) return { count: p.createdSince ? 20 : 315 }
-    return { count: 0 }
-  })
+  sqlMock.mockReset().mockResolvedValue([{ iniziate: 6, iscritti: 2 }])
+  vi.mocked(brevoFetch).mockReset().mockResolvedValue({ contacts: CONTACTS, count: CONTACTS.length })
   vi.mocked(loadOpenday).mockReset().mockResolvedValue([
     evento('open-day-interni-novembre', '2026-11-16T20:00:00Z'),
     evento('open-day-interni-dicembre', '2026-12-14T20:00:00Z', 'Interior design'),
-    evento('open-day-moda-gennaio', '2027-01-20T20:00:00Z'),
+    evento('open-day-moda-dicembre', '2026-12-14T18:00:00Z', 'Moda'),
   ])
   vi.mocked(ga4ActiveUsers).mockReset().mockResolvedValue(null)
 })
 
+describe('cicli di promozione', () => {
+  const cycles = buildCycles([{ day: '2026-11-16', titoli: [] }, { day: '2026-12-14', titoli: [] }])
+
+  it('tre fasi: informazione, 2 settimane di conversione open day, 14 giorni di conversione iscrizione', () => {
+    expect(cycles[0]).toMatchObject({ from: '2026-09-21', to: '2026-11-30' })
+    expect(cycles[0].phases).toEqual([
+      { id: 'informazione', from: '2026-09-21', to: '2026-11-02' },
+      { id: 'conversione_openday', from: '2026-11-03', to: '2026-11-16' },
+      { id: 'conversione_iscrizione', from: '2026-11-17', to: '2026-11-30' },
+    ])
+  })
+
+  it('il ciclo dopo parte il giorno dopo la fine del precedente', () => {
+    expect(cycles[1]).toMatchObject({ from: '2026-12-01', to: '2026-12-28' })
+    expect(cycles[1].phases?.[0]).toEqual({ id: 'conversione_openday', from: '2026-12-01', to: '2026-12-14' })
+  })
+
+  it('senza scelta: il ciclo in corso; fase e giorni rimasti', () => {
+    const p = pickPeriod({}, cycles, '2026-12-11')
+    expect(p.id).toBe('2026-12-14')
+    expect(currentPhase(p, '2026-12-11')).toMatchObject({ phase: { id: 'conversione_openday' }, giorniAllaFine: 3 })
+    expect(previousPeriod(p, cycles)?.id).toBe('2026-11-16')
+  })
+
+  it('periodo libero e ultimi N giorni, confrontati con lo stesso numero di giorni prima', () => {
+    const p = pickPeriod({ da: '2026-11-10', a: '2026-11-01' }, cycles, '2026-12-11')
+    expect(p).toMatchObject({ kind: 'libero', from: '2026-11-01', to: '2026-11-10' })
+    expect(previousPeriod(p, cycles)).toMatchObject({ from: '2026-10-22', to: '2026-10-31' })
+    expect(pickPeriod({ giorni: '30' }, cycles, '2026-12-11')).toMatchObject({ from: '2026-11-12', to: '2026-12-11' })
+  })
+})
+
+describe('contatti', () => {
+  const list: Contatto[] = CONTACTS.map((c) => ({ id: c.id, creato: c.createdAt.slice(0, 10), liste: c.listIds, attr: c.attributes }))
+
+  it('conta per periodo, solo i possibili studenti', () => {
+    const c = countContacts(list, freePeriod('2026-11-15', '2026-12-10'))
+    expect(c).toMatchObject({ nuovi: 2, newsletter: 1, brochure: 1, openday: 1, presenti: 1 })
+  })
+
+  it('canale: Meta a pagamento = push, Google a pagamento = pull', () => {
+    expect(channel('facebook', 'paid')).toBe('push')
+    expect(channel('google', 'cpc')).toBe('pull')
+    expect(channel('google.com', 'organic')).toBe('organico')
+    expect(channel('(direct)', '(none)')).toBe('diretto')
+    expect(channel('instagram', 'social')).toBe('social')
+  })
+
+  it('insight: area e scopo uniscono attributi nuovi e vecchi', () => {
+    const b = insights(list.slice(0, 3))
+    expect(b.find((x) => x.id === 'area')?.righe).toEqual([
+      { label: 'Interni', n: 2 },
+      { label: 'Moda', n: 1 },
+    ])
+    expect(b.find((x) => x.id === 'scopo')?.righe.map((r) => r.label)).toEqual(['Cambiare lavoro', 'Aggiornare le competenze'])
+  })
+})
+
 describe('cruscotto admin', () => {
-  it('somma i numeri delle tre fonti', async () => {
-    const d = await loadDashboard(NOW)
-    expect(d.newsletter).toMatchObject({ value: 254, hint: expect.stringContaining('+9') })
-    expect(d.brochure).toMatchObject({ value: 315, hint: expect.stringContaining('+20') })
-    expect(d.iniziate).toMatchObject({ value: 40, hint: expect.stringContaining('25 ancora in corso') })
-    expect(d.iscritti).toMatchObject({ value: 15, hint: expect.stringContaining('+4') })
+  it('funnel del ciclo in corso, con il confronto con il ciclo prima', async () => {
+    const d = await loadDashboard({}, NOW)
+    expect(d.period.id).toBe('2026-12-14')
+    expect(d.period.titoli).toEqual(['Interior design', 'Moda'])
+    const v = Object.fromEntries(d.current.steps.map((s) => [s.id, s.value]))
+    expect(v).toMatchObject({ contatti: 1, openday: 1, presenti: null, iniziate: 6, iscritti: 2 })
+    expect(d.current.steps.find((s) => s.id === 'presenti')?.note).toBe('dopo l’open day')
+    expect(d.previous?.steps.find((s) => s.id === 'presenti')?.value).toBe(1)
+    expect(d.totals).toEqual({ newsletter: 2, brochure: 1 })
   })
 
-  it('prossimo open day: il primo non finito, contato per data su Brevo', async () => {
-    const d = await loadDashboard(NOW)
-    expect(d.openday.value).toBe(7)
-    expect(d.openday.prossimo?.giorno).toBe('2026-12-14')
-    expect(vi.mocked(brevoFetch)).toHaveBeenCalledWith(
-      '/contacts',
-      expect.objectContaining({ params: expect.objectContaining({ filter: 'equals(OPENDAY_DATA,"2026-12-14")' }) })
-    )
-  })
-
-  it('visite: "da collegare" finché GA4 non è configurato, poi il numero', async () => {
-    expect((await loadDashboard(NOW)).visite).toMatchObject({ value: null, error: 'Google Analytics da collegare' })
-    vi.mocked(ga4ActiveUsers).mockResolvedValueOnce({ users: 1200, sessions: 1800 })
-    expect((await loadDashboard(NOW)).visite.value).toBe(1200)
+  it('visite: "da collegare" finché GA4 non è configurato, poi il numero del periodo', async () => {
+    const d = await loadDashboard({}, NOW)
+    expect(d.current.steps[0]).toMatchObject({ value: null, note: 'Google Analytics da collegare' })
+    vi.mocked(ga4ActiveUsers).mockResolvedValue({ users: 1200, sessions: 1800 })
+    const e = await loadDashboard({ ciclo: '2026-12-14' }, NOW)
+    expect(e.current.steps[0].value).toBe(1200)
+    // il periodo arriva al massimo a oggi
+    expect(vi.mocked(ga4ActiveUsers)).toHaveBeenCalledWith('2026-12-01', '2026-12-11')
   })
 
   it('una fonte che non risponde non blocca le altre', async () => {
     sqlMock.mockRejectedValue(new Error('db giù'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const d = await loadDashboard(NOW)
-    expect(d.iniziate).toMatchObject({ value: null, error: 'non disponibile' })
-    expect(d.iscritti.value).toBeNull()
-    expect(d.newsletter.value).toBe(254)
+    const d = await loadDashboard({}, NOW)
+    expect(d.current.steps.find((s) => s.id === 'iniziate')).toMatchObject({ value: null, note: 'non disponibile' })
+    expect(d.current.steps.find((s) => s.id === 'contatti')?.value).toBe(1)
   })
 })

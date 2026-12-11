@@ -42,8 +42,8 @@ async function accessToken(clientEmail: string, privateKey: string): Promise<str
   return data.access_token
 }
 
-/** Utenti attivi e sessioni degli ultimi `days` giorni (oggi compreso). */
-export async function ga4ActiveUsers(days: number): Promise<Ga4Totals | null> {
+/** Utenti attivi e sessioni tra due giorni (AAAA-MM-GG, estremi compresi). */
+export async function ga4ActiveUsers(from: string, to: string): Promise<Ga4Totals | null> {
   const c = credentials()
   if (!c) return null
   const token = await accessToken(c.clientEmail, c.privateKey)
@@ -51,7 +51,7 @@ export async function ga4ActiveUsers(days: number): Promise<Ga4Totals | null> {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      dateRanges: [{ startDate: `${days - 1}daysAgo`, endDate: 'today' }],
+      dateRanges: [{ startDate: from, endDate: to }],
       metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
     }),
   })
