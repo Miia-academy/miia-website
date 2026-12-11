@@ -161,3 +161,8 @@ export function currentPhase(period: Period, today: string): { phase: Phase; gio
 export function inPeriod(day: string | null | undefined, period: Pick<Period, 'from' | 'to'>): boolean {
   return !!day && day >= period.from && day <= period.to
 }
+
+/** Il periodo come parametri dell'indirizzo, per passarlo da una pagina all'altra. */
+export function periodQuery(period: Period): Record<string, string> {
+  return period.kind === 'ciclo' ? { ciclo: period.id } : { da: period.from, a: period.to }
+}

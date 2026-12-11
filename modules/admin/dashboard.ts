@@ -18,7 +18,19 @@ import {
   type Period,
   type Phase,
 } from '@modules/admin/periods'
-import { countContacts, insights, loadContacts, type Breakdown, type Contatto } from '@modules/admin/contacts'
+import {
+  channel,
+  countContacts,
+  insights,
+  loadContacts,
+  type Breakdown,
+  type Channel,
+  type Contatto,
+} from '@modules/admin/contacts'
+import { byChannel, lastUpdates, spendByCampaign, type AdvChannel, type Platform, type SpendTotals } from '@modules/admin/adv'
+
+/** Sotto questo numero di risultati il costo per risultato è segnato come poco affidabile. */
+export const FEW_RESULTS = 5
 
 export type StepId = 'visite' | 'contatti' | 'brochure' | 'openday' | 'presenti' | 'iniziate' | 'iscritti'
 
@@ -43,6 +55,32 @@ export interface FunnelData {
   period: Period
   steps: Step[]
   newsletter: number | null
+  nuoviPerCanale: Record<Channel, number> | null
+  iscrittiPerCanale: Record<Channel, number> | null
+}
+
+export interface CostPerResult {
+  id: StepId
+  costo: number | null
+  pochiDati: boolean
+}
+
+export interface ChannelCost {
+  spesa: number
+  clic: number
+  contatti: number
+  costoContatto: number | null
+  iscritti: number
+  costoIscritto: number | null
+}
+
+export interface AdvData {
+  current: (Record<AdvChannel, SpendTotals> & { totale: SpendTotals }) | null
+  previous: (Record<AdvChannel, SpendTotals> & { totale: SpendTotals }) | null
+  costi: CostPerResult[]
+  perCanale: Record<AdvChannel, ChannelCost> | null
+  ultimi: Partial<Record<Platform, string>>
+  error?: string
 }
 
 export interface DashboardData {
@@ -56,6 +94,7 @@ export interface DashboardData {
   insights: Breakdown[] | null
   attivi: number | null
   totals: { newsletter: number | null; brochure: number | null }
+  adv: AdvData
 }
 
 async function attempt<T>(label: string, load: () => Promise<T>): Promise<T | null> {
@@ -79,8 +118,26 @@ export async function enrollmentCounts(from: string, to: string) {
     FROM iscrizioni.iscrizioni
     WHERE email NOT LIKE '%@miia.it'
   `) as Array<{ iniziate: number; iscritti: number }>
-  return rows[0]
+  const signed = (await sql`
+    SELECT provenienza ->> 'origine_sorgente' AS sorgente, provenienza ->> 'origine_mezzo' AS mezzo
+    FROM iscrizioni.iscrizioni
+    WHERE email NOT LIKE '%@miia.it' AND stato IN ('firmata', 'definitiva')
+      AND (firmata_il AT TIME ZONE 'Europe/Rome')::date BETWEEN ${from}::date AND ${to}::date
+  `) as Array<{ sorgente: string | null; mezzo: string | null }>
+  const perCanale = emptyChannels()
+  for (const r of signed) perCanale[channel(r.sorgente, r.mezzo)]++
+  return { ...rows[0], perCanale }
 }
+
+const emptyChannels = (): Record<Channel, number> => ({
+  push: 0,
+  pull: 0,
+  organico: 0,
+  social: 0,
+  email: 0,
+  diretto: 0,
+  altro: 0,
+})
 
 async function visits(period: Period, today: string): Promise<Step> {
   if (period.from > today) return { id: 'visite', value: null, note: 'periodo non ancora iniziato' }
@@ -109,6 +166,8 @@ async function funnel(period: Period, contacts: Contatto[] | null, today: string
   return {
     period,
     newsletter: c ? c.newsletter : null,
+    nuoviPerCanale: c ? c.nuoviPerCanale : null,
+    iscrittiPerCanale: enrollments ? enrollments.perCanale : null,
     steps: [
       visite,
       fromBrevo('contatti', c?.nuovi),
@@ -150,6 +209,7 @@ export async function loadDashboard(
   ])
 
   const attivi = contacts ? countContacts(contacts, period).attivi : null
+  const adv = await loadAdv(period, prev, current)
 
   // Nel selettore: fino a 8 cicli, il più recente in alto, compresi i 2 prossimi
   const firstOpen = cycles.findIndex((c) => c.to >= today)
@@ -170,5 +230,51 @@ export async function loadDashboard(
       newsletter: contacts ? contacts.filter((c) => c.attr.NEWSLETTER === true).length : null,
       brochure: contacts ? contacts.filter((c) => c.liste.includes(15)).length : null,
     },
+    adv,
+  }
+}
+
+const ratio = (spesa: number, n: number) => (n > 0 ? Number((spesa / n).toFixed(2)) : null)
+
+/** Spesa push e pull del periodo, costo per risultato e costo per canale. */
+export async function loadAdv(period: Period, prev: Period | undefined, current: FunnelData): Promise<AdvData> {
+  const empty: AdvData = { current: null, previous: null, costi: [], perCanale: null, ultimi: {} }
+  try {
+    const [campaigns, before, ultimi] = await Promise.all([
+      spendByCampaign(period.from, period.to),
+      prev ? spendByCampaign(prev.from, prev.to) : Promise.resolve(null),
+      lastUpdates(),
+    ])
+    const totals = byChannel(campaigns)
+    const spesa = totals.totale.spesa
+    const costi = current.steps
+      .filter((s) => s.id !== 'visite')
+      .map((s) => ({
+        id: s.id,
+        costo: s.value !== null && spesa > 0 ? ratio(spesa, s.value) : null,
+        pochiDati: s.value !== null && s.value < FEW_RESULTS,
+      }))
+    const perCanale = Object.fromEntries(
+      (['push', 'pull'] as const).map((k) => {
+        const contatti = current.nuoviPerCanale?.[k] ?? 0
+        const iscritti = current.iscrittiPerCanale?.[k] ?? 0
+        return [
+          k,
+          {
+            spesa: totals[k].spesa,
+            clic: totals[k].clic,
+            contatti,
+            costoContatto: ratio(totals[k].spesa, contatti),
+            iscritti,
+            costoIscritto: ratio(totals[k].spesa, iscritti),
+          },
+        ]
+      })
+    ) as Record<AdvChannel, ChannelCost>
+    return { current: totals, previous: before ? byChannel(before) : null, costi, perCanale, ultimi }
+  } catch (error) {
+    const missing = /does not exist/i.test(String((error as Error)?.message))
+    if (!missing) console.error('[admin/dashboard] spesa ADV:', error)
+    return { ...empty, error: missing ? 'da collegare' : 'non disponibile' }
   }
 }

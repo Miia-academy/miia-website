@@ -1,76 +1,28 @@
 import { GetServerSideProps } from 'next'
 import Head from 'next/head'
 import Link from 'next/link'
-import { useRouter } from 'next/router'
-import React, { useState } from 'react'
+import React from 'react'
+import { PeriodPicker } from '@components/admin/PeriodPicker'
 import jwt from 'jsonwebtoken'
 import type { AuthPayload } from '@modules/auth'
 import { getJwtSecret } from '@modules/jwt-secret'
 import { Button } from '@components/ui/button'
 import { LogoutButton } from '@components/shared/LogoutButton'
 import { loadDashboard, STEP_LABELS, type DashboardData, type Step } from '@modules/admin/dashboard'
+import type { AdvChannel } from '@modules/admin/adv'
 import type { Breakdown } from '@modules/admin/contacts'
-import { daysBetween, dayText, PHASE_LABELS, type Period } from '@modules/admin/periods'
+import { daysBetween, dayText, PHASE_LABELS, periodQuery, type Period } from '@modules/admin/periods'
 
 const num = (value: number | null | undefined) =>
   value === null || value === undefined ? '–' : value.toLocaleString('it-IT')
 
+const euro = (value: number | null | undefined) =>
+  value === null || value === undefined
+    ? '–'
+    : value.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: value >= 100 ? 0 : 2 })
+
 const pct = (part: number, whole: number) =>
   whole > 0 ? `${(Math.round((part / whole) * 1000) / 10).toLocaleString('it-IT')}%` : '–'
-
-function PeriodPicker({ data }: { data: DashboardData }) {
-  const router = useRouter()
-  const [da, setDa] = useState(data.period.from)
-  const [a, setA] = useState(data.period.to)
-  const go = (query: Record<string, string>) => router.push({ pathname: '/admin', query })
-  const selected = data.period.kind === 'ciclo' ? data.period.id : ''
-
-  return (
-    <div className="flex flex-col gap-3 rounded border border-neutral-200 bg-white p-4 lg:flex-row lg:items-end">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-neutral-500">Ciclo di promozione</span>
-        <select
-          className="rounded border border-neutral-300 px-2 py-1.5"
-          value={selected}
-          onChange={(e) => e.target.value && go({ ciclo: e.target.value })}
-        >
-          {!selected && <option value="">Periodo libero</option>}
-          {data.cycles.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label} ({dayText(c.from)} – {dayText(c.to)})
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex flex-wrap gap-2">
-        {[30, 90].map((g) => (
-          <Button key={g} size="sm" variant="bordered" onPress={() => go({ giorni: String(g) })}>
-            Ultimi {g} giorni
-          </Button>
-        ))}
-      </div>
-      <form
-        className="flex flex-wrap items-end gap-2 text-sm"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (da && a) go({ da, a })
-        }}
-      >
-        <label className="flex flex-col gap-1">
-          <span className="text-neutral-500">Dal</span>
-          <input type="date" className="rounded border border-neutral-300 px-2 py-1" value={da} onChange={(e) => setDa(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-neutral-500">Al</span>
-          <input type="date" className="rounded border border-neutral-300 px-2 py-1" value={a} onChange={(e) => setA(e.target.value)} />
-        </label>
-        <Button size="sm" type="submit" color="primary">
-          Mostra
-        </Button>
-      </form>
-    </div>
-  )
-}
 
 /** Le tre fasi del ciclo in una barra, con il segno di oggi. */
 function CycleTimeline({ period, today, phase }: { period: Period; today: string; phase: DashboardData['phase'] }) {
@@ -181,6 +133,72 @@ function Funnel({ data }: { data: DashboardData }) {
   )
 }
 
+const CHANNEL_TITLES: Record<AdvChannel, { titolo: string; spiega: string }> = {
+  push: { titolo: 'Push', spiega: 'Meta e Google non di ricerca: siamo noi a proporci' },
+  pull: { titolo: 'Pull', spiega: 'Google sulle ricerche: la persona ci cerca' },
+}
+
+function AdvPanel({ data }: { data: DashboardData }) {
+  const adv = data.adv
+  if (adv.error) {
+    return (
+      <div className="rounded border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">
+        Spesa ADV {adv.error}.{' '}
+        {adv.error === 'da collegare' && 'Serve la tabella della spesa nel database e il collegamento a Meta e Google Ads.'}
+      </div>
+    )
+  }
+  const totale = adv.current?.totale.spesa ?? 0
+  return (
+    <div className="space-y-3">
+      <div className="rounded border border-neutral-200 bg-white p-4">
+        <div className="text-sm text-neutral-500">Spesa ADV nel periodo</div>
+        <div className="text-3xl font-bold tabular-nums">{euro(totale)}</div>
+        <Delta now={totale} before={adv.previous?.totale.spesa} />
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {(['push', 'pull'] as const).map((k) => {
+            const c = adv.perCanale?.[k]
+            return (
+              <div key={k} className="rounded bg-neutral-50 p-3 text-sm">
+                <div className="font-semibold">{CHANNEL_TITLES[k].titolo}</div>
+                <div className="text-xs text-neutral-500">{CHANNEL_TITLES[k].spiega}</div>
+                <div className="mt-1 text-lg font-bold tabular-nums">{euro(c?.spesa)}</div>
+                <div className="text-xs text-neutral-600">
+                  {num(c?.contatti)} contatti · {euro(c?.costoContatto)} l’uno
+                </div>
+                <div className="text-xs text-neutral-600">
+                  {num(c?.iscritti)} iscritti · {euro(c?.costoIscritto)} l’uno
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <div className="rounded border border-neutral-200 bg-white p-4">
+        <div className="mb-2 text-sm text-neutral-500">Costo per risultato (tutta la spesa)</div>
+        <ul className="space-y-1 text-sm">
+          {adv.costi.map((c) => (
+            <li key={c.id} className="flex justify-between gap-2">
+              <span>{STEP_LABELS[c.id]}</span>
+              <span className="tabular-nums">
+                {euro(c.costo)}
+                {c.pochiDati && <span className="ml-1 text-xs text-amber-700">pochi dati</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-neutral-500">
+          Stima: spesa totale del periodo divisa per i risultati del periodo, da qualunque canale arrivino. I contatti
+          per canale usano la provenienza della prima visita.
+        </p>
+      </div>
+      <Link href={{ pathname: '/admin/promozione', query: periodQuery(data.period) }} className="text-sm underline">
+        Dettaglio per campagna →
+      </Link>
+    </div>
+  )
+}
+
 function InsightCard({ b }: { b: Breakdown }) {
   const indicati = b.totale - b.nonIndicato
   return (
@@ -248,7 +266,7 @@ export default function AdminDashboard({ data, email }: { data: DashboardData; e
           </div>
         </div>
 
-        <PeriodPicker data={data} />
+        <PeriodPicker key={data.period.id} period={data.period} cycles={data.cycles} />
 
         {data.period.kind === 'ciclo' ? (
           <CycleTimeline period={data.period} today={data.today} phase={data.phase} />
@@ -283,9 +301,8 @@ export default function AdminDashboard({ data, email }: { data: DashboardData; e
                 <div className="text-xs text-neutral-500">contatti in totale</div>
               </div>
             </div>
-            <div className="rounded border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">
-              Spesa ADV push e pull e costo per risultato: in arrivo.
-            </div>
+            <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">Promozione</h2>
+            <AdvPanel data={data} />
           </section>
         </div>
 

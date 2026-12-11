@@ -77,6 +77,8 @@ export interface ContactCounts {
   brochure: number
   openday: number
   presenti: number
+  /** Nuovi contatti del periodo per canale della prima visita. */
+  nuoviPerCanale: Record<Channel, number>
   /** Contatti con almeno un'azione nel periodo: base degli insight. */
   attivi: Contatto[]
 }
@@ -86,14 +88,25 @@ export interface ContactCounts {
  * per un periodo libero, quelli con un open day che cade nel periodo.
  */
 export function countContacts(contacts: Contatto[], period: Period): ContactCounts {
-  const result: ContactCounts = { nuovi: 0, newsletter: 0, brochure: 0, openday: 0, presenti: 0, attivi: [] }
+  const result: ContactCounts = {
+    nuovi: 0,
+    newsletter: 0,
+    brochure: 0,
+    openday: 0,
+    presenti: 0,
+    nuoviPerCanale: { push: 0, pull: 0, organico: 0, social: 0, email: 0, diretto: 0, altro: 0 },
+    attivi: [],
+  }
   for (const c of contacts) {
     if (!isProspect(c)) continue
     const nuovo = inPeriod(c.creato, period)
     const brochure = inPeriod(day(c.attr.BROCHURE_DATA), period)
     const od = opendayDay(c)
     const openday = period.openday ? od === period.openday : inPeriod(od, period)
-    if (nuovo) result.nuovi++
+    if (nuovo) {
+      result.nuovi++
+      result.nuoviPerCanale[channel(c.attr.ORIGINE_SORGENTE, c.attr.ORIGINE_MEZZO)]++
+    }
     if (nuovo && c.attr.NEWSLETTER === true) result.newsletter++
     if (brochure) result.brochure++
     if (openday) {
