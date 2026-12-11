@@ -33,9 +33,13 @@ export async function loadPageStory(
 
   let story: ISbStoryData | null = null
   try {
+    // cv = adesso: il client Storyblok ricorda la versione della cache (cv) della prima
+    // risposta e la riusa finché la funzione resta attiva, così un aggiornamento su
+    // richiesta (pubblicazione, generatore delle creatività) rifarebbe la pagina vecchia.
     const response = await getStoryblokApi().getStory(slug, {
       version,
       resolve_relations: relations.join(','),
+      ...(isDraft ? {} : { cv: Date.now() }),
     })
     story = response.data ? response.data.story : null
   } catch (error) {
