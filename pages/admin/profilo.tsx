@@ -54,6 +54,9 @@ export default function AdminProfile({ user, initialApplications }: AdminProfile
               color="default"
               label="Esci"
             />
+            <Button as={Link} href="/admin" variant="bordered" className="mr-2">
+              Cruscotto
+            </Button>
             <Button as={Link} href="/admin/iscrizioni" variant="bordered" className="mr-2">
               Iscrizioni
             </Button>

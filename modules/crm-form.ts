@@ -5,6 +5,7 @@
  * come non affidabile. Qui si decide cosa può essere scritto nel CRM e come.
  */
 import { categoryId, interestCourse } from '@modules/brevo-attributes'
+import type { Riassunto } from '@modules/profilo'
 
 // Liste che i moduli pubblici possono assegnare (configurabili da Storyblok).
 // Non includono liste che danno accessi o che gestite voi a mano,
@@ -100,6 +101,12 @@ const PROTECTED_ATTRIBUTES = new Set([
   // Testo libero della richiesta informazioni: va solo nell'email a info@, non sul contatto
   'MESSAGE',
   'MESSAGGIO',
+  // Behaviour on the site: only the server writes it, from the miia_profilo cookie
+  'SITO_FASCIA',
+  'SITO_AREA',
+  'SITO_PUNTI',
+  'SITO_VISITE',
+  'SITO_ULTIMA_VISITA',
 ])
 
 // Enrollment, reserved offer, interview and automation state: never from a public form.
@@ -337,4 +344,35 @@ export function sanitizeConsent(raw: unknown, date: string): Record<string, bool
   const consent = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   if (consent.profilazione !== true) return {}
   return { CONSENSO_PROFILAZIONE: true, CONSENSO_PROFILAZIONE_DATA: date }
+}
+
+/**
+ * Behaviour on the site (the miia_profilo summary) is written on the contact only
+ * once the SITO_* attributes exist in Brevo: SITO_FASCIA, SITO_AREA (text),
+ * SITO_PUNTI, SITO_VISITE (number), SITO_ULTIMA_VISITA (date).
+ */
+export function isBehaviourTrackingEnabled(): boolean {
+  return process.env.CRM_BEHAVIOUR_ATTRIBUTES === 'on'
+}
+
+const SITE_AREAS: Record<string, string> = { interni: 'interni', moda: 'moda' }
+
+/**
+ * Interest band, points, most viewed area and visits from the browser summary.
+ * The summary exists only with the marketing cookies accepted; on the contact it
+ * goes only with the profiling consent (given now or already on the contact).
+ */
+export function behaviourAttributes(
+  summary: Riassunto | null,
+  profiling: boolean
+): Record<string, string | number> {
+  if (!summary || !profiling) return {}
+  const out: Record<string, string | number> = {
+    SITO_FASCIA: summary.fx,
+    SITO_PUNTI: summary.p,
+    SITO_VISITE: summary.v,
+    SITO_ULTIMA_VISITA: summary.u,
+  }
+  if (summary.a && SITE_AREAS[summary.a]) out.SITO_AREA = SITE_AREAS[summary.a]
+  return out
 }

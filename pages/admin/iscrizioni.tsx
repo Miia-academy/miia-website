@@ -197,8 +197,8 @@ export default function AdminEnrollments({ rows, today }: { rows: SignedEnrollme
     <div className="min-h-screen bg-neutral-50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
-          <Link href="/admin/profilo" className="text-sm text-neutral-500 underline">
-            Pannello operativo
+          <Link href="/admin" className="text-sm text-neutral-500 underline">
+            Cruscotto
           </Link>
           <h1 className="type-title-3 mt-2 tracking-tight text-neutral-900">Iscrizioni</h1>
           <p className="mt-1 text-sm text-neutral-500">
