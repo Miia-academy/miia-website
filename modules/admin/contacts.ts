@@ -157,6 +157,7 @@ const LABELS: Record<string, Record<string, string>> = {
   },
   sede: { padova: 'Padova', treviso: 'Treviso', bassano: 'Bassano' },
   frequenza: { serale: 'Serale', sabato: 'Sabato', diurno: 'Diurno' },
+  fascia: { caldo: 'Caldo', tiepido: 'Tiepido', freddo: 'Freddo' },
 }
 
 export interface Breakdown {
@@ -185,7 +186,7 @@ function breakdown(
   return { id, titolo, totale: contacts.length, righe, nonIndicato }
 }
 
-/** Area, corso, scopo, quando iniziare, sede, frequenza e provenienza dei contatti. */
+/** Area, corso, scopo, quando iniziare, sede, frequenza, comportamento sul sito e provenienza dei contatti. */
 export function insights(contacts: Contatto[]): Breakdown[] {
   const a = (c: Contatto, ...names: string[]) => names.flatMap((n) => values(c.attr[n]))
   return [
@@ -195,6 +196,8 @@ export function insights(contacts: Contatto[]): Breakdown[] {
     breakdown('inizio', 'Quando vuole iniziare', contacts, (c) => a(c, 'INTERESSE_INIZIO'), LABELS.inizio),
     breakdown('sede', 'Sede', contacts, (c) => a(c, 'INTERESSE_SEDE', 'SEDE'), LABELS.sede),
     breakdown('frequenza', 'Frequenza', contacts, (c) => a(c, 'INTERESSE_FREQUENZA', 'FREQUENZA'), LABELS.frequenza),
+    breakdown('fascia', 'Interesse sul sito', contacts, (c) => a(c, 'SITO_FASCIA'), LABELS.fascia),
+    breakdown('area_sito', 'Area più vista sul sito', contacts, (c) => a(c, 'SITO_AREA'), LABELS.area),
     breakdown(
       'provenienza',
       'Provenienza (prima visita)',
