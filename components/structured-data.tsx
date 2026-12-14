@@ -3,7 +3,7 @@ import { useRouter } from 'next/router'
 import { canonicalUrl, plainText } from '@components/meta'
 import { useDataContext } from '@modules/context'
 import { visiblePath } from '@modules/cover'
-import { course, coursePage, organization } from '@modules/structured-data'
+import { course, courseName, coursePage, organization } from '@modules/structured-data'
 
 interface StructuredDataProps {
   /** Titolo e riassunto dei metadati della pagina. */
@@ -20,8 +20,8 @@ export default function StructuredData({ title, description }: StructuredDataPro
   const page = coursePage(path)
   const today = new Date().toISOString().slice(0, 10)
   const meta = {
-    // Il nome del corso, senza il marchio in fondo al titolo
-    title: plainText(title).replace(/\s*\|\s*MIIA$/i, ''),
+    // Il nome del corso, senza il marchio in fondo al titolo ("… | MIIA"): plainText toglie già la "|"
+    title: courseName(title),
     description: plainText(description),
     url: canonicalUrl(path),
   }
