@@ -6,6 +6,7 @@ import '@styles/globals.css'
 import type { AppProps } from 'next/app'
 import dynamic from 'next/dynamic'
 import { GoogleTagManager } from '@next/third-parties/google'
+import { Analytics } from '@vercel/analytics/next'
 
 import { storyblokInit, apiPlugin } from '@storyblok/react'
 import { HeroUIProvider } from '@heroui/react'
@@ -16,6 +17,7 @@ import { useRouter } from 'next/router'
 import { captureAttribution, refreshAttributionStorage } from '@modules/attribution'
 import { debugProfiloAttivo, inviaRiassunto, tracciaPagina } from '@modules/tracking'
 import DebugProfilo from '@components/debugProfilo'
+import { pulisciEventoAnalytics } from '@modules/web-analytics'
 import SiteBanner from '@components/banners/siteBanner'
 
 import { fontSans, fontSerif } from '@config/fonts'
@@ -154,6 +156,8 @@ export default function App({ Component, pageProps }: AppProps) {
       {debugProfilo && <DebugProfilo />}
       {/* bare: pages only for screenshots (pages/creativita), no tags nor cookie banner */}
       {gtmId && !pageProps.bare && <GoogleTagManager gtmId={gtmId} />}
+      {/* Vercel Web Analytics: senza cookie, per questo fuori dal consenso Iubenda */}
+      {!pageProps.bare && <Analytics beforeSend={pulisciEventoAnalytics} />}
     </>
   )
 }
