@@ -43,6 +43,7 @@ const CONTACTS = [
 beforeEach(() => {
   resetContactsCache()
   vi.stubEnv('DATABASE_URL', 'postgres://test')
+  vi.stubEnv('GA4_PROPERTY_ID', '')
   sqlMock.mockReset().mockResolvedValue([{ iniziate: 6, iscritti: 2 }])
   vi.mocked(brevoFetch).mockReset().mockResolvedValue({ contacts: CONTACTS, count: CONTACTS.length })
   vi.mocked(loadOpenday).mockReset().mockResolvedValue([
