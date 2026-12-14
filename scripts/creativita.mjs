@@ -41,6 +41,9 @@ const MAPI = `https://mapi.storyblok.com/v1/spaces/${SPACE}`
 const CARTELLA_ASSET = 'Creatività'
 const CARTELLA_DRIVE = process.env.DRIVE_CARTELLA || '1lRTYkG9ga619ydkeDbqiVNPngUvMuY2r'
 const PREDEFINITA = 'predefinita'
+/** Tentativi per trovare la Copertina sul sito appena pubblicato, e attesa tra uno e l'altro. */
+const TENTATIVI = 4
+const ATTESA = 20_000
 
 function argomenti() {
   const args = process.argv.slice(2)
@@ -75,16 +78,25 @@ async function fotografa({ pagina, sito }) {
   await mkdir(cartella, { recursive: true })
 
   // I codici delle Varianti li scrive la pagina della predefinita
+  // Subito dopo la pubblicazione il sito può avere ancora la versione vecchia:
+  // se la Copertina non c'è, aspettiamo e riproviamo
   const prima = await browser.newPage({ extraHTTPHeaders: headers })
-  const risposta = await prima.goto(`${sito}/creativita/${PREDEFINITA}${percorso(pagina)}`, {
-    waitUntil: 'networkidle',
-  })
-  if (!risposta?.ok()) throw new Error(`La pagina non risponde (${risposta?.status()}): ${pagina}`)
-  const codici = await prima
-    .locator('[data-cover-codes]')
-    .first()
-    .getAttribute('data-cover-codes', { timeout: 5000 })
-    .catch(() => null)
+  let codici = null
+  for (let tentativo = 1; tentativo <= TENTATIVI && codici === null; tentativo++) {
+    if (tentativo > 1) {
+      console.log(`  Copertina non ancora sul sito, riprovo tra ${ATTESA / 1000} secondi (${tentativo}/${TENTATIVI})`)
+      await new Promise((r) => setTimeout(r, ATTESA))
+    }
+    const risposta = await prima.goto(`${sito}/creativita/${PREDEFINITA}${percorso(pagina)}`, {
+      waitUntil: 'networkidle',
+    })
+    if (!risposta?.ok()) continue
+    codici = await prima
+      .locator('[data-cover-codes]')
+      .first()
+      .getAttribute('data-cover-codes', { timeout: 5000 })
+      .catch(() => null)
+  }
   if (codici === null) throw new Error(`Nella pagina ${pagina} non c'è un blocco Copertina.`)
   await prima.close()
 
@@ -165,8 +177,14 @@ async function caricaAsset(path, nome, formato, cartella, id) {
 
 /** Storia della pagina dal suo percorso completo. */
 async function storia(pagina) {
-  const { stories } = await storyblok(`/stories/?with_slug=${encodeURIComponent(pagina)}`)
-  const trovata = (stories || []).find((s) => s.full_slug.replace(/\/+$/, '') === pagina)
+  // Una cartella e la sua pagina principale hanno lo stesso percorso ("corsi" e
+  // "corsi/"): cerchiamo prima con la barra finale e scartiamo sempre le cartelle
+  let trovata
+  for (const slug of [`${pagina}/`, pagina]) {
+    const { stories } = await storyblok(`/stories/?with_slug=${encodeURIComponent(slug)}`)
+    trovata = (stories || []).find((s) => !s.is_folder && s.full_slug.replace(/\/+$/, '') === pagina)
+    if (trovata) break
+  }
   if (!trovata) throw new Error(`Pagina ${pagina} non trovata in Storyblok.`)
   const { story } = await storyblok(`/stories/${trovata.id}`)
   return story
@@ -339,7 +357,10 @@ if (await giaFatta(opzioni)) {
   await salvaInDrive(opzioni, file)
   // L'impronta si salva alla fine: se qualcosa non riesce, la volta dopo si rifà tutto
   if (opzioni.impronta) {
-    await storyblok(`/assets/${asset.id}`, { method: 'PUT', body: JSON.stringify({ asset: { title: opzioni.impronta } }) })
+    await storyblok(`/assets/${asset.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ asset: { title: opzioni.impronta } }),
+    })
   }
   console.log(`\n${file.length} creatività per ${opzioni.pagina}.`)
 }
