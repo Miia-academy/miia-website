@@ -24,6 +24,8 @@ export default function List({ blok, onBackground, parent }: ListComponentProps)
 
   return (
     <Accordion
+      // Risposte nella pagina anche da chiuse (nascoste alla vista): così le leggono motori di ricerca e AI
+      keepContentMounted
       className={
         parent === 'wrapper'
           ? // In un Wrapper (flex) il col-span della griglia non vale: la larghezza viene da wrapperWidthClasses
