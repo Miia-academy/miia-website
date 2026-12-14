@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { course, coursePage, oneLine, organization } from '@modules/structured-data'
+import { course, courseName, coursePage, oneLine, organization } from '@modules/structured-data'
 import type { ProcessedCourse, ProcessedLocation } from '@modules/cache'
 
 const treviso = {
@@ -75,4 +75,11 @@ describe('schede schema.org', () => {
     const ld = course({ indirizzo: 'interior-design-arredo', sede: 'padova' }, meta, corsi, [treviso], '2026-12-14')!
     expect((ld.hasCourseInstance as unknown[]).length).toBe(1)
   })
+})
+
+it.each([
+  ['Corso di interior design a Treviso | MIIA', 'Corso di interior design a Treviso'],
+  ['Arredare con stile, corso di interior design', 'Arredare con stile, corso di interior design'],
+])('nome del corso da %s', (title, name) => {
+  expect(courseName(title)).toBe(name)
 })

@@ -8,6 +8,7 @@
 import { SITE_NAME, SITE_URL } from '@config/site'
 import { CORSI, SEDI } from '@config/corsi'
 import type { ProcessedCourse, ProcessedLocation } from '@modules/cache'
+import { plainText } from '@components/meta'
 
 type JsonLd = Record<string, unknown>
 
@@ -58,6 +59,11 @@ export function organization(locations: ProcessedLocation[]): JsonLd {
     ...CONTATTI,
     location: locations.map(place),
   }
+}
+
+/** Nome del corso dal titolo della pagina, senza il marchio in fondo ("… | MIIA" o "… MIIA"). */
+export function courseName(title: unknown): string {
+  return plainText(title).replace(/\s+MIIA$/i, '')
 }
 
 /** Il corso della pagina, dalla tabella dei corsi: /corsi/<indirizzo> e /corsi/<indirizzo>/<sede>. */
