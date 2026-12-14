@@ -24,3 +24,8 @@ it('video nel Wrapper: larghezza calcolata dalla Larghezza', async () => {
   expect(inWrapper).toContain('md:w-[calc((100%_+_var(--gap))_*_4_/_12_-_var(--gap))]')
   expect(renderToStaticMarkup(h(Video as any, { blok }))).toContain('sm:col-span-6')
 })
+
+it('fisarmonica chiusa: la risposta è già nella pagina, per motori di ricerca e AI', () => {
+  const html = renderToStaticMarkup(h(List as any, { blok: { component: 'list', _uid: 'l', items } }))
+  expect(html).toContain('Risposta')
+})

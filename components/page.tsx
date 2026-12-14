@@ -2,6 +2,7 @@ import type { Page as PageBlok, Location as LocationBlok } from '@types'
 import type { ISbStoryData } from '@storyblok/react'
 import { StoryblokComponent, storyblokEditable } from '@storyblok/react'
 import Meta from '@components/meta'
+import StructuredData from '@components/structured-data'
 import { BlockVisibility } from '@components/block-visibility'
 import Nav from '@components/nav'
 import SlotBanner from '@components/banners/slotBanner'
@@ -37,6 +38,7 @@ export default function Page({ blok, locations = [] }: PageComponentProps) {
   return (
     <div {...storyblokEditable(blok as any)}>
       <Meta {...(blok as any)} noindex={!!blok.auth || creative} />
+      {!blok.auth && !creative && <StructuredData title={blok.title} description={blok.description} />}
 
       {headerContent && !creative && <Nav parent="header" blok={headerContent} />}
 
