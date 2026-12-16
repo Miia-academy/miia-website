@@ -37,6 +37,9 @@ export function redirectVecchi() {
     // Le cartelle per area non hanno una pagina propria: l'elenco è /storie
     { source: '/storie/interior-design', destination: '/storie', permanent: true },
     { source: '/storie/fashion-design', destination: '/storie', permanent: true },
+    // Stessa cosa per il blog: "Torna indietro" di un articolo aperto da fuori sito porta alla cartella
+    { source: '/blog/interior-design', destination: '/blog', permanent: true },
+    { source: '/blog/fashion-design', destination: '/blog', permanent: true },
     // Offerte di lavoro: ora in /lavoro
     { source: '/offerte-lavoro/:path*', destination: '/lavoro', permanent: true },
   ]
