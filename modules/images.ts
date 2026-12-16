@@ -3,6 +3,8 @@
  * the size it shows instead of the original upload.
  */
 
+import type { Image as ImageBlok } from '@types'
+
 const STORYBLOK_ASSET = /^(https?:)?\/\/a\.storyblok\.com\/f\/\d+\/(\d+)x(\d+)\/[^?#]+\.(jpe?g|png|webp)$/i
 
 export const IMAGE_WIDTHS = [480, 768, 1024, 1440, 1920]
@@ -109,4 +111,13 @@ export function portraitCrop(filename: string | null | undefined, focus?: string
   return PORTRAIT_CROP_WIDTHS.map(
     (w) => `${storyblokCropUrl(filename, w, w / PORTRAIT_RATIO, focus)} ${w}w`
   ).join(', ')
+}
+
+/** Indirizzo del Collegamento di un blocco Immagine (link di Storyblok), o undefined se vuoto. */
+export function imageLinkHref(link: ImageBlok['link']): string | undefined {
+  if (!link) return undefined
+  const url = link.url || (link.cached_url ? `/${link.cached_url}` : '')
+  if (!url) return undefined
+  const anchor = typeof link.anchor === 'string' && link.anchor.trim() ? `#${link.anchor.trim().replaceAll(' ', '-')}` : ''
+  return `${url}${anchor}`
 }
