@@ -7,7 +7,7 @@ import {
 import { Image as HeroImage } from '@components/ui/image'
 import { tv } from 'tailwind-variants'
 import { blokWidths, gridBaseClass, widthList, wrapperWidthClasses } from '@components/ui/wrapper-width'
-import { gridSizes, responsiveImage } from '@modules/images'
+import { gridSizes, imageLinkHref, responsiveImage } from '@modules/images'
 import { storyblokEditable } from '@storyblok/react'
 import Link from 'next/link'
 import { perDevice } from '@modules/block-fields'
@@ -26,15 +26,6 @@ const SIZE_BY_DEVICE = {
   tablet: { fill: 'md:max-w-none', sm: 'md:max-w-32', md: 'md:max-w-48', lg: 'md:max-w-64', xl: 'md:max-w-96' },
   desktop: { fill: 'lg:max-w-none', sm: 'lg:max-w-32', md: 'lg:max-w-48', lg: 'lg:max-w-64', xl: 'lg:max-w-96' },
 } as const
-
-/** Indirizzo del Collegamento dell'immagine (link di Storyblok), o undefined se vuoto. */
-function linkHref(link: ImageBlok['link']): string | undefined {
-  if (!link) return undefined
-  const url = link.url || (link.cached_url ? `/${link.cached_url}` : '')
-  if (!url) return undefined
-  const anchor = typeof link.anchor === 'string' && link.anchor.trim() ? `#${link.anchor.trim().replaceAll(' ', '-')}` : ''
-  return `${url}${anchor}`
-}
 
 interface ImageComponentProps {
   blok: ImageBlok
@@ -60,7 +51,7 @@ export default function Image({ blok, parent }: ImageComponentProps) {
   const isWrapperChild = parent === 'wrapper'
   const orderAttr = blok.order ? (blok.order.toString() as OrderVariant) : undefined
   const image = responsiveImage(blok.image.filename, gridSizes(widthItems))
-  const href = linkHref(blok.link)
+  const href = imageLinkHref(blok.link)
   // Proporzioni Originale: niente ritaglio, come la vecchia casella Mostra intera
   const original = blok.aspect === 'original'
   const sizeClasses = sizes
