@@ -12,6 +12,7 @@ import {
   Link,
 } from '@heroui/react'
 import { Typography } from './typography'
+import { imageLinkHref, storyblokImageUrl } from '@modules/images'
 
 import { Brand } from '@public/brand'
 import { Logo } from '@public/logo'
@@ -147,6 +148,8 @@ function Footer({ blok }: { blok: NavBlok }) {
         )}
       </div>
 
+      <FooterLogos title={blok.logos_title} logos={blok.logos} />
+
       {/* 3. Fallback per il compiler e fix mismatch usando un <div> */}
       {blok.message && (
         <div className="px-6 mx-auto space-y-6 max-w-[1280px] min-h-inherit">
@@ -159,5 +162,51 @@ function Footer({ blok }: { blok: NavBlok }) {
         </div>
       )}
     </footer>
+  )
+}
+/**
+ * Loghi di certificazioni e associazioni nel footer: una fila ferma, tutti alla stessa altezza,
+ * mostrati come sono caricati (sul fondo scuro servono le versioni chiare). Ogni logo è un
+ * blocco Immagine: il suo Collegamento, se c'è, apre il sito dell'ente in una nuova scheda.
+ */
+function FooterLogos({ title, logos }: { title?: string; logos?: NavBlok['logos'] }) {
+  const items = (logos || []).filter((logo) => logo.image?.filename)
+  if (!items.length) return null
+
+  return (
+    <div className="px-6 mx-auto max-w-[1280px]">
+      <hr className="opacity-10 mb-6" />
+      {title && <p className="text-sm text-foreground-500 mb-4">{title}</p>}
+      <ul className="flex flex-wrap items-center gap-x-10 gap-y-6 md:gap-x-12">
+        {items.map((logo) => {
+          const href = imageLinkHref(logo.link)
+          const external = logo.link?.linktype === 'url'
+          const img = (
+            <img
+              src={storyblokImageUrl(logo.image.filename!, 480)}
+              alt={logo.image.alt || ''}
+              loading="lazy"
+              decoding="async"
+              className="h-10 md:h-12 w-auto max-w-40 object-contain opacity-80 transition-opacity duration-300 hover:opacity-100"
+            />
+          )
+          return (
+            <li key={logo._uid} {...storyblokEditable(logo as any)}>
+              {href ? (
+                <a
+                  href={href}
+                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  className="block"
+                >
+                  {img}
+                </a>
+              ) : (
+                img
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }

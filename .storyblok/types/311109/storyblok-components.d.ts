@@ -290,6 +290,8 @@ export interface Menu {
 
 export interface Nav {
   contents?: (Action | List | Menu)[];
+  logos_title?: string;
+  logos?: Image[];
   message?: string;
   component: "nav";
   _uid: string;
