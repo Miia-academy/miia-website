@@ -36,7 +36,9 @@ export default function Feedback() {
         setConfirmError(
           res.status === 400
             ? 'Il link è scaduto. Riapri il link dall’email per confermare di nuovo.'
-            : 'Non siamo riusciti a completare l’iscrizione. Riprova tra qualche minuto.'
+            : data.code === 'nessun_openday'
+              ? 'Al momento non ci sono open day in calendario per quest’area. Ti scriveremo appena fissiamo la prossima data.'
+              : 'Non siamo riusciti a completare l’iscrizione. Riprova tra qualche minuto.'
         )
         return
       }
