@@ -159,6 +159,31 @@ describe('POST /api/openday/registrazione (pulsante "Confermo la partecipazione"
     expect(attributes.OPENDAY_CODICE).toBe('openday-interni-novembre')
   })
 
+  it('con l’area come opzione Brevo (interior, fashion) trova l’open day con interni o moda nel nome', async () => {
+    await call({ cookies: { [COOKIE]: richiesta('test@miia.it', 'interior') } })
+    expect(vi.mocked(upsertContact).mock.calls[0][0].attributes).toMatchObject({
+      OPENDAY_CODICE: 'openday-interni-novembre',
+      INTERESSE_AREA: ['interior'],
+    })
+    await call({ cookies: { [COOKIE]: richiesta('test@miia.it', 'fashion') } })
+    expect(vi.mocked(upsertContact).mock.calls[1][0].attributes).toMatchObject({
+      OPENDAY_CODICE: 'openday-moda-novembre',
+      INTERESSE_AREA: ['fashion'],
+    })
+  })
+
+  it('se non c’è un open day dell’area non iscrive a quello di un’altra area', async () => {
+    const soloInterni = EVENTI.filter((e) => e.name.includes('interni'))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ stories: soloInterni }))))
+    for (const area of ['moda', 'fashion']) {
+      const res = await call({ cookies: { [COOKIE]: richiesta('test@miia.it', area) } })
+      expect(res.statusCode).toBe(409)
+      expect(res.body).toEqual({ ok: false, code: 'nessun_openday' })
+    }
+    expect(upsertContact).not.toHaveBeenCalled()
+    expect(trackEvent).not.toHaveBeenCalled()
+  })
+
   it('se Brevo rifiuta un attributo (non ancora creato) l’iscrizione resta, con la sola lista', async () => {
     vi.mocked(upsertContact).mockRejectedValueOnce(new BrevoError(400, 'Attribute not found'))
     vi.spyOn(console, 'error').mockImplementation(() => {})

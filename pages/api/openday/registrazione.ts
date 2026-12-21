@@ -10,6 +10,19 @@ const COOKIE_MAX_AGE = 30 * 60 // 30 minuti per confermare
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Area in the email links (interni, moda) → option of the Brevo INTERESSE_AREA attribute
 const AREA_OPTIONS: Record<string, string> = { interni: 'interior', interior: 'interior', moda: 'fashion', fashion: 'fashion' }
+// Words that can appear in the name or slug of an open day of each area (e.g. "openday-interni-gennaio")
+const AREA_KEYWORDS: Record<string, string[]> = { interior: ['interni', 'interior'], fashion: ['moda', 'fashion'] }
+
+// The next open day of the requested area. A known area (interni/interior, moda/fashion)
+// matches either word; an unknown value is searched as is. Never falls back to another area.
+function findOpendayForArea<T extends { name: string; slug: string }>(events: T[], areaQuery: string): T | undefined {
+  const selected = areaQuery.toLowerCase()
+  const keywords = AREA_KEYWORDS[AREA_OPTIONS[selected]] || [selected]
+  return events.find((ev) => {
+    const text = `${ev.name} ${ev.slug}`.toLowerCase()
+    return keywords.some((k) => text.includes(k))
+  })
+}
 
 interface RichiestaOpenday {
   email: string
@@ -95,17 +108,12 @@ async function handleConfirm(req: NextApiRequest, res: NextApiResponse) {
       .sort((a: any, b: any) => a.date.getTime() - b.date.getTime())
       .filter((ev: any) => ev.date >= today)
 
-    let targetEvent = null
+    // With an area, only an open day of that area: a person interested in fashion must
+    // not end up signed up to an interior design open day. Without an area, the next one.
+    const targetEvent = areaQuery ? findOpendayForArea(upcomingEvents, areaQuery) : upcomingEvents[0]
 
-    if (areaQuery) {
-      const selectedArea = areaQuery.toLowerCase()
-      targetEvent = upcomingEvents.find((ev: any) =>
-        ev.name.toLowerCase().includes(selectedArea)
-      )
-    }
-
-    if (!targetEvent && upcomingEvents.length > 0) {
-      targetEvent = upcomingEvents[0]
+    if (areaQuery && !targetEvent) {
+      return res.status(409).json({ ok: false, code: 'nessun_openday' })
     }
 
     let opendayDateStr = ''
