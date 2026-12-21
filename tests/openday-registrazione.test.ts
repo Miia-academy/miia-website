@@ -172,15 +172,22 @@ describe('POST /api/openday/registrazione (pulsante "Confermo la partecipazione"
     })
   })
 
-  it('se non c’è un open day dell’area non iscrive a quello di un’altra area', async () => {
+  it('se non c’è un open day dell’area non iscrive a un’altra area: lista d’attesa 52 con l’area', async () => {
     const soloInterni = EVENTI.filter((e) => e.name.includes('interni'))
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ stories: soloInterni }))))
     for (const area of ['moda', 'fashion']) {
       const res = await call({ cookies: { [COOKIE]: richiesta('test@miia.it', area) } })
-      expect(res.statusCode).toBe(409)
-      expect(res.body).toEqual({ ok: false, code: 'nessun_openday' })
+      expect(res.statusCode).toBe(200)
+      expect(res.body).toEqual({ ok: true, lista_attesa: true })
+      expect(res.headers['Set-Cookie']).toMatch(new RegExp(`^${COOKIE}=; .*Max-Age=0`))
     }
-    expect(upsertContact).not.toHaveBeenCalled()
+    expect(upsertContact).toHaveBeenCalledTimes(2)
+    expect(upsertContact).toHaveBeenCalledWith({
+      email: 'test@miia.it',
+      listIds: [52],
+      attributes: { INTERESSE_AREA: ['fashion'] },
+    })
+    expect(loadOpendayDetails).not.toHaveBeenCalled()
     expect(trackEvent).not.toHaveBeenCalled()
   })
 
