@@ -7,9 +7,25 @@ import { EVENTS, pickEventProperties, siNo } from '@modules/brevo-events'
 
 const COOKIE_NAME = 'miia_openday_richiesta'
 const COOKIE_MAX_AGE = 30 * 60 // 30 minuti per confermare
+// Brevo lists: 16 open day sign-ups, 52 waiting list (area with no open day in the calendar)
+const LIST_OPENDAY = 16
+const LIST_OPENDAY_WAITLIST = 52
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Area in the email links (interni, moda) → option of the Brevo INTERESSE_AREA attribute
 const AREA_OPTIONS: Record<string, string> = { interni: 'interior', interior: 'interior', moda: 'fashion', fashion: 'fashion' }
+// Words that can appear in the name or slug of an open day of each area (e.g. "openday-interni-gennaio")
+const AREA_KEYWORDS: Record<string, string[]> = { interior: ['interni', 'interior'], fashion: ['moda', 'fashion'] }
+
+// The next open day of the requested area. A known area (interni/interior, moda/fashion)
+// matches either word; an unknown value is searched as is. Never falls back to another area.
+function findOpendayForArea<T extends { name: string; slug: string }>(events: T[], areaQuery: string): T | undefined {
+  const selected = areaQuery.toLowerCase()
+  const keywords = AREA_KEYWORDS[AREA_OPTIONS[selected]] || [selected]
+  return events.find((ev) => {
+    const text = `${ev.name} ${ev.slug}`.toLowerCase()
+    return keywords.some((k) => text.includes(k))
+  })
+}
 
 interface RichiestaOpenday {
   email: string
@@ -95,17 +111,25 @@ async function handleConfirm(req: NextApiRequest, res: NextApiResponse) {
       .sort((a: any, b: any) => a.date.getTime() - b.date.getTime())
       .filter((ev: any) => ev.date >= today)
 
-    let targetEvent = null
+    // With an area, only an open day of that area: a person interested in fashion must
+    // not end up signed up to an interior design open day. Without an area, the next one.
+    const targetEvent = areaQuery ? findOpendayForArea(upcomingEvents, areaQuery) : upcomingEvents[0]
 
-    if (areaQuery) {
-      const selectedArea = areaQuery.toLowerCase()
-      targetEvent = upcomingEvents.find((ev: any) =>
-        ev.name.toLowerCase().includes(selectedArea)
-      )
-    }
-
-    if (!targetEvent && upcomingEvents.length > 0) {
-      targetEvent = upcomingEvents[0]
+    // No open day for that area yet: the person goes on the waiting list, with the area,
+    // to be contacted when a date is set. No open day sign-up and no submit_openday_form.
+    if (areaQuery && !targetEvent) {
+      const waitArea = AREA_OPTIONS[areaQuery.toLowerCase()]
+      const waitAttributes = waitArea ? { INTERESSE_AREA: [waitArea] } : {}
+      try {
+        await upsertContact({ email, listIds: [LIST_OPENDAY_WAITLIST], attributes: waitAttributes })
+      } catch (error) {
+        if (!(error instanceof BrevoError && error.status === 400)) throw error
+        console.error('[OpenDay Enroll] Attributes rejected by Brevo, list only:', error.message)
+        await upsertContact({ email, listIds: [LIST_OPENDAY_WAITLIST], attributes: {} })
+      }
+      const secureWait = process.env.NODE_ENV === 'production' ? '; Secure' : ''
+      res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureWait}`)
+      return res.status(200).json({ ok: true, lista_attesa: true })
     }
 
     let opendayDateStr = ''
@@ -138,13 +162,13 @@ async function handleConfirm(req: NextApiRequest, res: NextApiResponse) {
     if (area) attributes.INTERESSE_AREA = [area]
 
     try {
-      await upsertContact({ email, listIds: [16], attributes })
+      await upsertContact({ email, listIds: [LIST_OPENDAY], attributes })
     } catch (error) {
       // As in /api/crm: if Brevo rejects a value (e.g. an attribute not created yet),
       // the sign-up is kept with the list only. The error stays in the logs.
       if (!(error instanceof BrevoError && error.status === 400)) throw error
       console.error('[OpenDay Enroll] Attributes rejected by Brevo, list only:', error.message)
-      await upsertContact({ email, listIds: [16], attributes: {} })
+      await upsertContact({ email, listIds: [LIST_OPENDAY], attributes: {} })
     }
 
     // Same event as the open day form on the site: light, with the data of this open day
