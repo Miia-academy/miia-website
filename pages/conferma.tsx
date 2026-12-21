@@ -36,10 +36,15 @@ export default function Feedback() {
         setConfirmError(
           res.status === 400
             ? 'Il link è scaduto. Riapri il link dall’email per confermare di nuovo.'
-            : data.code === 'nessun_openday'
-              ? 'Al momento non ci sono open day in calendario per quest’area. Ti scriveremo appena fissiamo la prossima data.'
-              : 'Non siamo riusciti a completare l’iscrizione. Riprova tra qualche minuto.'
+            : 'Non siamo riusciti a completare l’iscrizione. Riprova tra qualche minuto.'
         )
+        return
+      }
+      if (data.lista_attesa) {
+        // No open day for this area yet: waiting list, not an open day sign-up
+        const wait = new URLSearchParams({ type: 'openday', status: 'attesa' })
+        if (params.area) wait.set('area', String(params.area))
+        router.replace(`/conferma?${wait.toString()}`)
         return
       }
       sendGTMEvent({ event: EVENTS.openday })
@@ -245,6 +250,25 @@ export default function Feedback() {
                   Scopri i corsi
                 </Button>
               )}
+            </Fragment>
+          )}
+
+          {/* Blocco Open Day (Lista d'attesa, area senza open day in calendario) */}
+          {params.type === 'openday' && params.status === 'attesa' && (
+            <Fragment>
+              <Head>
+                <title>Lista d’attesa Open Day</title>
+                <meta name="robots" content="noindex" />
+              </Head>
+              <h1 className={title()}>
+                <span className="text-5xl">Ti abbiamo messo in lista d’attesa</span>
+              </h1>
+              <p className={description()}>
+                Al momento non ci sono Open Day in calendario {areaFormatted ? `per l’area ${areaFormatted}` : 'per quest’area'}. Ti scriveremo appena fissiamo la prossima data, così potrai partecipare online.
+              </p>
+              <Button href="/corsi" color="primary" as={HeroLink}>
+                Scopri i corsi
+              </Button>
             </Fragment>
           )}
 

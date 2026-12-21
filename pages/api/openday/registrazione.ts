@@ -7,6 +7,9 @@ import { EVENTS, pickEventProperties, siNo } from '@modules/brevo-events'
 
 const COOKIE_NAME = 'miia_openday_richiesta'
 const COOKIE_MAX_AGE = 30 * 60 // 30 minuti per confermare
+// Brevo lists: 16 open day sign-ups, 52 waiting list (area with no open day in the calendar)
+const LIST_OPENDAY = 16
+const LIST_OPENDAY_WAITLIST = 52
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Area in the email links (interni, moda) → option of the Brevo INTERESSE_AREA attribute
 const AREA_OPTIONS: Record<string, string> = { interni: 'interior', interior: 'interior', moda: 'fashion', fashion: 'fashion' }
@@ -112,8 +115,21 @@ async function handleConfirm(req: NextApiRequest, res: NextApiResponse) {
     // not end up signed up to an interior design open day. Without an area, the next one.
     const targetEvent = areaQuery ? findOpendayForArea(upcomingEvents, areaQuery) : upcomingEvents[0]
 
+    // No open day for that area yet: the person goes on the waiting list, with the area,
+    // to be contacted when a date is set. No open day sign-up and no submit_openday_form.
     if (areaQuery && !targetEvent) {
-      return res.status(409).json({ ok: false, code: 'nessun_openday' })
+      const waitArea = AREA_OPTIONS[areaQuery.toLowerCase()]
+      const waitAttributes = waitArea ? { INTERESSE_AREA: [waitArea] } : {}
+      try {
+        await upsertContact({ email, listIds: [LIST_OPENDAY_WAITLIST], attributes: waitAttributes })
+      } catch (error) {
+        if (!(error instanceof BrevoError && error.status === 400)) throw error
+        console.error('[OpenDay Enroll] Attributes rejected by Brevo, list only:', error.message)
+        await upsertContact({ email, listIds: [LIST_OPENDAY_WAITLIST], attributes: {} })
+      }
+      const secureWait = process.env.NODE_ENV === 'production' ? '; Secure' : ''
+      res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureWait}`)
+      return res.status(200).json({ ok: true, lista_attesa: true })
     }
 
     let opendayDateStr = ''
@@ -146,13 +162,13 @@ async function handleConfirm(req: NextApiRequest, res: NextApiResponse) {
     if (area) attributes.INTERESSE_AREA = [area]
 
     try {
-      await upsertContact({ email, listIds: [16], attributes })
+      await upsertContact({ email, listIds: [LIST_OPENDAY], attributes })
     } catch (error) {
       // As in /api/crm: if Brevo rejects a value (e.g. an attribute not created yet),
       // the sign-up is kept with the list only. The error stays in the logs.
       if (!(error instanceof BrevoError && error.status === 400)) throw error
       console.error('[OpenDay Enroll] Attributes rejected by Brevo, list only:', error.message)
-      await upsertContact({ email, listIds: [16], attributes: {} })
+      await upsertContact({ email, listIds: [LIST_OPENDAY], attributes: {} })
     }
 
     // Same event as the open day form on the site: light, with the data of this open day
