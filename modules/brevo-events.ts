@@ -48,6 +48,7 @@ export const EVENT_PROPERTIES = [
   'area',
   'programma',
   'corso',
+  'scopo',
   'openday',
   'openday_data',
   'openday_codice',

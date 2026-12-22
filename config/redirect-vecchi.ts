@@ -40,6 +40,13 @@ export function redirectVecchi() {
     // Stessa cosa per il blog: "Torna indietro" di un articolo aperto da fuori sito porta alla cartella
     { source: '/blog/interior-design', destination: '/blog', permanent: true },
     { source: '/blog/fashion-design', destination: '/blog', permanent: true },
+    // Brochure interior: dal 22/12/2026 una versione per scopo. Il nome senza scopo è nelle
+    // email già inviate: apre la versione "lavoro", quella predefinita.
+    {
+      source: '/documenti/presentazione-corso-interior-design-:livello(primo|secondo)-livello.pdf',
+      destination: '/documenti/presentazione-corso-interior-design-:livello-livello-lavoro.pdf',
+      permanent: false,
+    },
     // Offerte di lavoro: ora in /lavoro
     { source: '/offerte-lavoro/:path*', destination: '/lavoro', permanent: true },
   ]

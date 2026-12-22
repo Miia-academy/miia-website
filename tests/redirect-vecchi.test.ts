@@ -32,6 +32,14 @@ describe('redirect dagli indirizzi vecchi', () => {
     expect(redirectOf('/corsi/moda/corso-moda-primo-livello')).toBe('/corsi/fashion-design-modellista')
   })
 
+  it('brochure interior senza scopo: apre la versione lavoro, le altre restano', () => {
+    const base = '/documenti/presentazione-corso'
+    expect(redirectOf(`${base}-interior-design-primo-livello.pdf`)).toBe(`${base}-interior-design-primo-livello-lavoro.pdf`)
+    expect(redirectOf(`${base}-interior-design-secondo-livello.pdf`)).toBe(`${base}-interior-design-secondo-livello-lavoro.pdf`)
+    expect(redirectOf(`${base}-interior-design-primo-livello-studio.pdf`)).toBeNull()
+    expect(redirectOf(`${base}-fashion-design-primo-livello.pdf`)).toBeNull()
+  })
+
   it('progetti rinominati e offerte di lavoro', () => {
     expect(redirectOf('/progetti/interior-design/progetto-db-2025')).toBe('/progetti/interior-design/progetto-interni-db-marzo-2025')
     expect(redirectOf('/progetti/interior-design/progetto-jf-2024')).toBe('/progetti/interior-design/progetto-interni-jf-giugno-2024')
