@@ -65,7 +65,7 @@ describe('evento del modulo open day', () => {
 })
 
 describe('evento leggero', () => {
-  it('porta solo area, programma e corso tra i campi del modulo', () => {
+  it('porta solo area, programma, corso e scopo tra i campi del modulo', () => {
     const data: FormData = {
       email: campo('test@miia.it'),
       nome: campo('Anna'),
@@ -76,7 +76,19 @@ describe('evento leggero', () => {
     }
     const event = buildEvent(data, [], 'brochure')
     expect(event.event_name).toBe('submit_brochure_form')
-    expect(event.event_properties).toEqual({ area: 'interior', programma: 'primo' })
+    expect(event.event_properties).toEqual({ area: 'interior', programma: 'primo', scopo: 'lavoro' })
+  })
+
+  it.each([
+    ['studio', 'studio'],
+    [['interesse'], 'interesse'],
+    [['interesse', 'aggiornamento'], 'aggiornamento'],
+    ['altro', 'altro'],
+    ['', undefined],
+    [undefined, undefined],
+  ])('lo scopo della richiesta (%s) va nell’evento come %s', (value, scopo) => {
+    const event = buildEvent({ email: campo('test@miia.it'), interesse_scopo: campo(value) }, [], 'brochure')
+    expect(event.event_properties.scopo).toBe(scopo)
   })
 
   it.each([
