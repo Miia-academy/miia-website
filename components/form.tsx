@@ -204,6 +204,10 @@ export function buildEvent(
     properties['programma'] = properties['programma'] || courseLevel
   }
 
+  // Purpose of this request: the brochure email links the version written for it
+  const scopo = requestPurpose(data['interesse_scopo']?.value ?? data['finalita']?.value)
+  if (scopo) properties['scopo'] = scopo
+
   const name = formEventName(tracking)
   return {
     identifiers: { email_id: data.email?.value },
@@ -217,6 +221,14 @@ const EVENT_FIELDS: Record<string, string[]> = {
   area: ['interesse_area', 'area', 'area_disciplinare'],
   programma: ['programma'],
   corso: ['corso', 'enroll'],
+}
+
+// Purposes with their own brochure. With more than one answer the first in this order wins.
+const BROCHURE_PURPOSES = ['lavoro', 'aggiornamento', 'studio', 'interesse']
+
+function requestPurpose(value: unknown): string {
+  const answers = (Array.isArray(value) ? value : [value]).map(fieldText).filter(Boolean)
+  return BROCHURE_PURPOSES.find((purpose) => answers.includes(purpose)) || answers[0] || ''
 }
 
 function fieldText(value: unknown): string {
