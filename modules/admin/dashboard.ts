@@ -8,7 +8,7 @@
  */
 import { neon } from '@neondatabase/serverless'
 import { loadOpenday, romeDay } from '@modules/openday-accesso'
-import { ga4ActiveUsers } from '@modules/admin/ga4'
+import { ga4ActiveUsers, ga4Site, type Ga4Site } from '@modules/admin/ga4'
 import {
   buildCycles,
   currentPhase,
@@ -95,6 +95,33 @@ export interface DashboardData {
   attivi: number | null
   totals: { newsletter: number | null; brochure: number | null }
   adv: AdvData
+  site: SiteData
+}
+
+export interface SiteData {
+  /** Sessioni, nuovi contatti e iscritti per canale; null se la fonte non risponde. */
+  canali: Array<{ canale: Channel; sessioni: number | null; contatti: number | null; iscritti: number | null }>
+  pagine: Ga4Site['pagine'] | null
+}
+
+/** Visite (Google Analytics) accanto a contatti e iscritti, con lo stesso criterio di canale. */
+async function loadSite(period: Period, current: FunnelData, today: string): Promise<SiteData> {
+  const ga4 =
+    period.from > today
+      ? null
+      : await attempt('sito', () => ga4Site(period.from, period.to < today ? period.to : today))
+  const sessioni = ga4 ? emptyChannels() : null
+  for (const s of ga4?.sorgenti || []) sessioni![channel(s.sorgente, s.mezzo)] += s.sessioni
+  const canali = (Object.keys(emptyChannels()) as Channel[])
+    .map((canale) => ({
+      canale,
+      sessioni: sessioni ? sessioni[canale] : null,
+      contatti: current.nuoviPerCanale?.[canale] ?? null,
+      iscritti: current.iscrittiPerCanale?.[canale] ?? null,
+    }))
+    .filter((r) => r.sessioni || r.contatti || r.iscritti)
+    .sort((a, b) => (b.sessioni ?? 0) - (a.sessioni ?? 0) || (b.contatti ?? 0) - (a.contatti ?? 0))
+  return { canali, pagine: ga4?.pagine ?? null }
 }
 
 async function attempt<T>(label: string, load: () => Promise<T>): Promise<T | null> {
@@ -209,7 +236,7 @@ export async function loadDashboard(
   ])
 
   const attivi = contacts ? countContacts(contacts, period).attivi : null
-  const adv = await loadAdv(period, prev, current)
+  const [adv, site] = await Promise.all([loadAdv(period, prev, current), loadSite(period, current, today)])
 
   // Nel selettore: fino a 8 cicli, il più recente in alto, compresi i 2 prossimi
   const firstOpen = cycles.findIndex((c) => c.to >= today)
@@ -231,6 +258,7 @@ export async function loadDashboard(
       brochure: contacts ? contacts.filter((c) => c.liste.includes(15)).length : null,
     },
     adv,
+    site,
   }
 }
 

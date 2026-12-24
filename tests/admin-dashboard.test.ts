@@ -7,11 +7,11 @@ vi.mock('@modules/openday-accesso', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@modules/openday-accesso')>()),
   loadOpenday: vi.fn(),
 }))
-vi.mock('@modules/admin/ga4', () => ({ ga4ActiveUsers: vi.fn() }))
+vi.mock('@modules/admin/ga4', () => ({ ga4ActiveUsers: vi.fn(), ga4Site: vi.fn() }))
 
 import { brevoFetch } from '@modules/brevo'
 import { loadOpenday } from '@modules/openday-accesso'
-import { ga4ActiveUsers } from '@modules/admin/ga4'
+import { ga4ActiveUsers, ga4Site } from '@modules/admin/ga4'
 import { loadDashboard } from '@modules/admin/dashboard'
 import { resetContactsCache } from '@modules/admin/contacts'
 import {
@@ -52,6 +52,7 @@ beforeEach(() => {
     evento('open-day-moda-dicembre', '2026-12-14T18:00:00Z', 'Moda'),
   ])
   vi.mocked(ga4ActiveUsers).mockReset().mockResolvedValue(null)
+  vi.mocked(ga4Site).mockReset().mockResolvedValue(null)
 })
 
 describe('cicli di promozione', () => {
@@ -140,5 +141,28 @@ describe('cruscotto admin', () => {
     const d = await loadDashboard({}, NOW)
     expect(d.current.steps.find((s) => s.id === 'iniziate')).toMatchObject({ value: null, note: 'non disponibile' })
     expect(d.current.steps.find((s) => s.id === 'contatti')?.value).toBe(1)
+  })
+})
+
+describe('sito: visite accanto ai contatti', () => {
+  it('raggruppa le sorgenti GA4 negli stessi canali dei contatti', async () => {
+    vi.mocked(ga4Site).mockResolvedValue({
+      sorgenti: [
+        { sorgente: 'google', mezzo: 'organic', sessioni: 30 },
+        { sorgente: 'google', mezzo: 'cpc', sessioni: 12 },
+        { sorgente: 'bing', mezzo: 'organic', sessioni: 5 },
+      ],
+      pagine: [{ percorso: '/corsi', visualizzazioni: 40, utenti: 25 }],
+    })
+    const { site } = await loadDashboard({}, NOW)
+    expect(site.canali.find((r) => r.canale === 'organico')?.sessioni).toBe(35)
+    expect(site.canali.find((r) => r.canale === 'pull')?.sessioni).toBe(12)
+    expect(site.pagine?.[0].percorso).toBe('/corsi')
+  })
+
+  it('senza Google Analytics restano i contatti', async () => {
+    const { site } = await loadDashboard({}, NOW)
+    expect(site.pagine).toBeNull()
+    expect(site.canali.every((r) => r.sessioni === null)).toBe(true)
   })
 })
