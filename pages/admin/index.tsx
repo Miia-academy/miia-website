@@ -10,7 +10,7 @@ import { Button } from '@components/ui/button'
 import { LogoutButton } from '@components/shared/LogoutButton'
 import { loadDashboard, STEP_LABELS, type DashboardData, type Step } from '@modules/admin/dashboard'
 import type { AdvChannel } from '@modules/admin/adv'
-import type { Breakdown } from '@modules/admin/contacts'
+import { CHANNEL_LABELS, type Breakdown } from '@modules/admin/contacts'
 import { daysBetween, dayText, PHASE_LABELS, periodQuery, type Period } from '@modules/admin/periods'
 
 const num = (value: number | null | undefined) =>
@@ -232,6 +232,66 @@ function InsightCard({ b }: { b: Breakdown }) {
   )
 }
 
+function SitePanel({ data }: { data: DashboardData }) {
+  const { canali, pagine } = data.site
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <div className="overflow-x-auto rounded border border-neutral-200 bg-white p-4">
+        <div className="mb-2 font-semibold">Da dove arrivano</div>
+        {canali.length ? (
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-neutral-500">
+              <tr>
+                <th className="py-1 pr-3">Canale</th>
+                <th className="pr-3 text-right">Sessioni</th>
+                <th className="pr-3 text-right">Nuovi contatti</th>
+                <th className="text-right">Iscritti</th>
+              </tr>
+            </thead>
+            <tbody>
+              {canali.map((r) => (
+                <tr key={r.canale} className="border-t border-neutral-100">
+                  <td className="py-1.5 pr-3">{CHANNEL_LABELS[r.canale]}</td>
+                  <td className="pr-3 text-right tabular-nums">{num(r.sessioni)}</td>
+                  <td className="pr-3 text-right tabular-nums">{num(r.contatti)}</td>
+                  <td className="text-right tabular-nums">{num(r.iscritti)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="text-sm text-neutral-500">Nessun dato nel periodo.</div>
+        )}
+      </div>
+      <div className="overflow-x-auto rounded border border-neutral-200 bg-white p-4">
+        <div className="mb-2 font-semibold">Pagine più viste</div>
+        {pagine?.length ? (
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-neutral-500">
+              <tr>
+                <th className="py-1 pr-3">Pagina</th>
+                <th className="pr-3 text-right">Visualizzazioni</th>
+                <th className="text-right">Utenti</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pagine.map((p) => (
+                <tr key={p.percorso} className="border-t border-neutral-100">
+                  <td className="break-all py-1.5 pr-3">{p.percorso}</td>
+                  <td className="pr-3 text-right tabular-nums">{num(p.visualizzazioni)}</td>
+                  <td className="text-right tabular-nums">{num(p.utenti)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="text-sm text-neutral-500">{pagine ? 'Nessun dato nel periodo.' : 'Google Analytics non disponibile.'}</div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function AdminDashboard({ data, email }: { data: DashboardData; email: string }) {
   const updated = new Date(data.generatedAt).toLocaleString('it-IT', {
     timeZone: 'Europe/Rome',
@@ -305,6 +365,11 @@ export default function AdminDashboard({ data, email }: { data: DashboardData; e
             <AdvPanel data={data} />
           </section>
         </div>
+
+        <section aria-label="Sito" className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Sito</h2>
+          <SitePanel data={data} />
+        </section>
 
         <section aria-label="Chi sono i contatti" className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">

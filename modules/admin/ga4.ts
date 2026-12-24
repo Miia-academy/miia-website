@@ -42,24 +42,67 @@ async function accessToken(clientEmail: string, privateKey: string): Promise<str
   return data.access_token
 }
 
+type ReportRow = { dimensionValues?: Array<{ value?: string }>; metricValues?: Array<{ value?: string }> }
+
+async function runReport(c: NonNullable<ReturnType<typeof credentials>>, token: string, body: object): Promise<ReportRow[]> {
+  const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${c.propertyId}:runReport`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = (await res.json().catch(() => ({}))) as { rows?: ReportRow[]; error?: { message?: string } }
+  if (!res.ok) throw new Error(`GA4 runReport: ${res.status} ${data.error?.message || ''}`)
+  return data.rows || []
+}
+
+const metric = (row: ReportRow | undefined, i: number) => Number(row?.metricValues?.[i]?.value || 0)
+const dimension = (row: ReportRow, i: number) => row.dimensionValues?.[i]?.value || ''
+
 /** Utenti attivi e sessioni tra due giorni (AAAA-MM-GG, estremi compresi). */
 export async function ga4ActiveUsers(from: string, to: string): Promise<Ga4Totals | null> {
   const c = credentials()
   if (!c) return null
   const token = await accessToken(c.clientEmail, c.privateKey)
-  const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${c.propertyId}:runReport`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      dateRanges: [{ startDate: from, endDate: to }],
-      metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
-    }),
+  const rows = await runReport(c, token, {
+    dateRanges: [{ startDate: from, endDate: to }],
+    metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
   })
-  const data = (await res.json().catch(() => ({}))) as {
-    rows?: Array<{ metricValues?: Array<{ value?: string }> }>
-    error?: { message?: string }
+  return { users: metric(rows[0], 0), sessions: metric(rows[0], 1) }
+}
+
+export interface Ga4Site {
+  sorgenti: Array<{ sorgente: string; mezzo: string; sessioni: number }>
+  pagine: Array<{ percorso: string; visualizzazioni: number; utenti: number }>
+}
+
+/** Da dove arrivano le sessioni e le 10 pagine più viste, senza l'area /admin. */
+export async function ga4Site(from: string, to: string): Promise<Ga4Site | null> {
+  const c = credentials()
+  if (!c) return null
+  const token = await accessToken(c.clientEmail, c.privateKey)
+  const dateRanges = [{ startDate: from, endDate: to }]
+  const notAdmin = {
+    notExpression: { filter: { fieldName: 'pagePath', stringFilter: { matchType: 'BEGINS_WITH', value: '/admin' } } },
   }
-  if (!res.ok) throw new Error(`GA4 runReport: ${res.status} ${data.error?.message || ''}`)
-  const values = data.rows?.[0]?.metricValues || []
-  return { users: Number(values[0]?.value || 0), sessions: Number(values[1]?.value || 0) }
+  const [sources, pages] = await Promise.all([
+    runReport(c, token, {
+      dateRanges,
+      dimensions: [{ name: 'sessionSource' }, { name: 'sessionMedium' }],
+      metrics: [{ name: 'sessions' }],
+      orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+      limit: 1000,
+    }),
+    runReport(c, token, {
+      dateRanges,
+      dimensions: [{ name: 'pagePath' }],
+      metrics: [{ name: 'screenPageViews' }, { name: 'activeUsers' }],
+      dimensionFilter: notAdmin,
+      orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
+      limit: 10,
+    }),
+  ])
+  return {
+    sorgenti: sources.map((r) => ({ sorgente: dimension(r, 0), mezzo: dimension(r, 1), sessioni: metric(r, 0) })),
+    pagine: pages.map((r) => ({ percorso: dimension(r, 0), visualizzazioni: metric(r, 0), utenti: metric(r, 1) })),
+  }
 }
