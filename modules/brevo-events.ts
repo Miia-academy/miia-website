@@ -107,13 +107,16 @@ export const siNo = (value: unknown) => (typeof value === 'boolean' ? (value ? '
  */
 export function gtmFormEvent(
   eventName: string,
-  properties: Record<string, string | number | boolean>
+  properties: Record<string, string | number | boolean>,
+  eventId?: string
 ): Record<string, string> {
   const text = (key: string) => {
     const value = properties[key]
     return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
   }
   const data: Record<string, string> = { event: eventName }
+  // Same code as the server event to Meta (modules/meta-capi.ts), so Meta counts one
+  if (eventId) data.event_id = eventId
   if (text('corso')) data.course = text('corso')
   if (text('area')) data.area = text('area')
   if (text('programma')) data.programma = text('programma')

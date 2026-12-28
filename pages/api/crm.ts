@@ -19,6 +19,7 @@ import { EVENTS, pickEventProperties, siNo, sourceEventProperties } from '@modul
 import { loadOpendayDetails, type OpendayDetails } from '@modules/openday-details'
 import { domandaIscrizione } from '@modules/openday-domande'
 import { romeDate } from '@modules/enrollment/dates'
+import { sendCapiEvent } from '@modules/meta-capi'
 import { sendInfoRequestEmail } from '@modules/info-request-email'
 
 /**
@@ -35,7 +36,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {}
-  const { contact, event, fields, source, consent, page } = body as {
+  const { contact, event, event_id, fields, source, consent, page } = body as {
+    event_id?: unknown
     contact?: { email?: unknown; attributes?: unknown; listIds?: unknown }
     event?: { event_name?: unknown; event_properties?: unknown }
     fields?: unknown
@@ -149,6 +151,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           ...eventProperties,
           ...(isSourceTrackingEnabled() ? sourceEventProperties(attributionEventProperties(source)) : {}),
         }),
+      })
+    }
+
+    // Meta dal server, solo con il consenso dato in questo invio
+    if (eventName && consentAttributes.CONSENSO_PROFILAZIONE === true) {
+      const last = (source as { last?: { click_id?: unknown } } | undefined)?.last
+      await sendCapiEvent({
+        eventName,
+        eventId: event_id,
+        email,
+        phone: attributes.SMS,
+        page,
+        course: eventProperties.corso,
+        clickId: last?.click_id,
+        fbp: req.cookies?._fbp,
+        fbc: req.cookies?._fbc,
+        userAgent: req.headers?.['user-agent'],
       })
     }
 
