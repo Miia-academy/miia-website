@@ -6,7 +6,7 @@ import { StoryblokComponent } from '@storyblok/react'
 import { compiler } from 'markdown-to-jsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BANNER } from '@config/tracking'
-import { COOKIE_POLICY_URL, needsCookieConsent, SITE_COOKIES_URL } from '@modules/consent'
+import { COOKIE_POLICY_URL, META_CONSENT_TEXT, needsCookieConsent, SITE_COOKIES_URL } from '@modules/consent'
 import { useDataContext } from '@modules/context'
 import { areaPagina } from '@modules/profilo'
 import { useRouter } from 'next/router'
@@ -105,6 +105,7 @@ export default function BannerForm({ form: blok, area, dark, onSent, onClose }: 
   const [privacy, setPrivacy] = useState(!form.terms)
   const [askCookies, setAskCookies] = useState(false)
   const [cookies, setCookies] = useState(false)
+  const [meta, setMeta] = useState(false)
   const [thanks, setThanks] = useState<{ title: string; body: string } | null>(null)
 
   useEffect(() => setAskCookies(needsCookieConsent()), [])
@@ -147,7 +148,7 @@ export default function BannerForm({ form: blok, area, dark, onSent, onClose }: 
     }
     setStatus('sending')
     setError(null)
-    const result = await inviaModulo(form, checked, globalEvents, askCookies && cookies)
+    const result = await inviaModulo(form, checked, globalEvents, askCookies && cookies, meta)
     if (!result.ok) {
       setStatus('error')
       setError(result.error)
@@ -237,6 +238,13 @@ export default function BannerForm({ form: blok, area, dark, onSent, onClose }: 
               Funzionalità, esperienza, misurazione e marketing, compreso un profilo dei tuoi interessi per contenuti più utili su sito, email e social. Puoi cambiare idea quando vuoi.
             </p>
           </div>
+        </div>
+      )}
+
+      {lastStep && (
+        <div className="flex items-start gap-2 text-sm">
+          <Checkbox isSelected={meta} onValueChange={setMeta} aria-label="Consenso a condividere email e telefono con Meta" />
+          <p className="text-xs">{META_CONSENT_TEXT}</p>
         </div>
       )}
 

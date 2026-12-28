@@ -8,8 +8,8 @@ import { EVENTS } from '@modules/brevo-events'
  * Solo quando la persona dà il consenso marketing in quell'invio (casella del
  * modulo o banner): chi chiama deve controllarlo. Serve quando il browser blocca
  * il pixel. Lo stesso event_id va nel pixel (GTM), così Meta conta un solo evento.
- * Email e telefono sono sospesi: la casella del modulo non dice ancora che vanno
- * a Meta. Fino ad allora l'evento usa solo i codici del pixel (_fbp, _fbc).
+ * Email e telefono partono solo cifrati (SHA-256) e solo per chi spunta la casella
+ * dedicata a Meta (contatti). Gli altri mandano solo i codici del pixel (_fbp, _fbc).
  */
 export const META_PIXEL_ID = '1617785008472313'
 const TIMEOUT_MS = 2500
@@ -23,14 +23,13 @@ export const META_EVENTS: Record<string, string> = {
   [EVENTS.info]: 'Contact',
 }
 
-/** Da accendere solo quando la casella del modulo nomina email, telefono e Meta. */
-export const INVIA_CONTATTI_A_META = false
-
 export interface CapiInput {
   eventName?: string
   eventId?: unknown
   email: string
   phone?: unknown
+  /** Casella Meta spuntata in questo invio: senza, email e telefono non partono */
+  contatti?: boolean
   page?: unknown
   course?: unknown
   /** Click id salvato con la provenienza, per esempio "fbclid:abc" */
@@ -55,11 +54,8 @@ export function normalizePhone(raw: unknown): string | undefined {
 export const validEventId = (raw: unknown): string | undefined =>
   typeof raw === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(raw) ? raw : undefined
 
-export function buildCapiEvent(
-  input: CapiInput,
-  now = Date.now(),
-  contatti: boolean = INVIA_CONTATTI_A_META
-): Record<string, unknown> | null {
+export function buildCapiEvent(input: CapiInput, now = Date.now()): Record<string, unknown> | null {
+  const contatti = input.contatti === true
   const name = input.eventName ? META_EVENTS[input.eventName] : undefined
   const eventId = validEventId(input.eventId)
   // Senza codice comune Meta conterebbe due volte lo stesso invio

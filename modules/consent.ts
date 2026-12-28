@@ -15,6 +15,14 @@ export const COOKIE_POLICY_URL = `https://www.iubenda.com/privacy-policy/${IUBEN
 /** Informativa sui cookie del sito e sulla profilazione (pagina in Storyblok). */
 export const SITE_COOKIES_URL = '/cookie-e-profilazione'
 
+/**
+ * Casella facoltativa nei moduli: consenso a condividere email e telefono con Meta.
+ * È separata dai cookie. Testo approvato il 29/12/2026, se cambia va aggiornata
+ * anche l'informativa (SITE_COOKIES_URL).
+ */
+export const META_CONSENT_TEXT =
+  'Accetto che MIIA condivida la mia email e il mio telefono, in forma cifrata, con Meta (Facebook e Instagram), per misurare gli annunci, mostrarmi contenuti sui corsi e raggiungere persone con interessi simili. Posso cambiare idea quando voglio.'
+
 export const PURPOSE = {
   functionality: 2,
   experience: 3,

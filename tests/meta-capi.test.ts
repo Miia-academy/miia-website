@@ -8,13 +8,13 @@ const sha = (v: string) => createHash('sha256').update(v).digest('hex')
 afterEach(() => vi.unstubAllEnvs())
 
 describe('Conversions API', () => {
-  it('finché sono sospesi, non manda email e telefono nemmeno cifrati', () => {
+  it('senza la casella Meta non manda email e telefono, nemmeno cifrati', () => {
     const event = buildCapiEvent({ ...base, phone: '333 1234567', fbp: 'fb.1.1.1' })!
     expect(event.user_data).toEqual({ fbp: 'fb.1.1.1' })
     expect(buildCapiEvent({ ...base, phone: '333 1234567' })).toBeNull()
   })
   it('manda email e telefono solo cifrati, con lo stesso codice del pixel', () => {
-    const event = buildCapiEvent({ ...base, phone: '333 1234567', clickId: 'fbclid:abc', page: '/corsi/x' }, 1000000, true)!
+    const event = buildCapiEvent({ ...base, phone: '333 1234567', clickId: 'fbclid:abc', page: '/corsi/x', contatti: true }, 1000000)!
     expect(event).toMatchObject({
       event_name: 'Lead',
       event_id: base.eventId,
