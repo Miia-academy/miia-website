@@ -13,6 +13,9 @@ export function hasBrochureBar(path: string): boolean {
   return BROCHURE_BAR_PAGES.includes(path.split(/[?#]/)[0].replace(/\/+$/, ''))
 }
 
+/** Cosa si trova nella brochure, scritto sopra il pulsante della barra. */
+export const BROCHURE_CONTENTS = 'Programma, frequenza e retta del corso'
+
 /** Il primo modulo brochure della pagina, nell'ordine in cui si legge. */
 export function firstBrochureForm(blocks: unknown): ExtendedFormBlok | null {
   if (Array.isArray(blocks)) {
