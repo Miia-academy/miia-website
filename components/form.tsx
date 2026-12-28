@@ -25,6 +25,7 @@ import {
   SITE_COOKIES_URL,
 } from '@modules/consent'
 import { findOpendayByDate, getDocentiNames, joinNames } from '@modules/events'
+import { conta } from '@modules/contatore'
 import { formEventName, gtmFormEvent, normalizeTracking, pickEventProperties } from '@modules/brevo-events'
 
 export interface FieldData {
@@ -271,6 +272,12 @@ export function opendayAttributes(
   }
 }
 
+/** Codice casuale di un singolo invio: non identifica la persona. */
+function nuovoCodiceEvento(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 /** Consenso a profilazione e marketing: casella spuntata ora o marketing già accettato. */
 export function profilingConsent(cookieConsent: boolean): boolean {
   return cookieConsent || hasConsent(PURPOSE.marketing)
@@ -293,6 +300,7 @@ export async function inviaModulo(
   }
 
   const event = buildEvent(newData, globalEvents, form.tracking)
+  const eventId = nuovoCodiceEvento()
   const contact = buildContact(newData, form.list)
 
   const rawFieldValues = Object.fromEntries(
@@ -311,6 +319,7 @@ export async function inviaModulo(
   const payload = {
     contact,
     event,
+    event_id: eventId,
     fields: rawFieldValues,
     company:
       rawFieldValues.azienda ||
@@ -342,7 +351,8 @@ export async function inviaModulo(
 
     if (response.ok) {
       const result = await response.json().catch(() => null)
-      sendGTMEvent(gtmFormEvent(event.event_name, event.event_properties))
+      sendGTMEvent(gtmFormEvent(event.event_name, event.event_properties, eventId))
+      conta(`${normalizeTracking(form.tracking) || 'modulo'}-inviato`)
       tracciaModulo(normalizeTracking(form.tracking), event.event_properties['openday'] ? String(event.event_properties['openday']) : undefined)
       return { ok: true, returning: !!result?.returning }
     }
@@ -471,6 +481,12 @@ export default function Form({
   useEffect(() => {
     if (state === 'open') setAskCookies(needsCookieConsent())
   }, [state])
+
+  // Quante persone aprono il modulo (contatore anonimo); non si riconta dopo un errore
+  const aperto = state !== 'close'
+  useEffect(() => {
+    if (aperto) conta(`${normalizeTracking(form.tracking) || 'modulo'}-aperto`)
+  }, [aperto, form.tracking])
 
   useEffect(() => {
     if (apriDaIndirizzo()) setState('open')

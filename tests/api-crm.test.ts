@@ -15,7 +15,10 @@ vi.mock('@modules/brevo', async (importOriginal) => {
 // Open day details (OD_*, PREZZO_*) are tested in openday-details.test.ts
 vi.mock('@modules/openday-details', () => ({ loadOpendayDetails: vi.fn(async () => ({})) }))
 
+vi.mock('@modules/meta-capi', () => ({ sendCapiEvent: vi.fn(async () => true) }))
+
 import handler from '@pages/api/crm'
+import { sendCapiEvent } from '@modules/meta-capi'
 import { BrevoError, getContact, trackEvent, upsertContact } from '@modules/brevo'
 import { loadOpendayDetails } from '@modules/openday-details'
 
@@ -395,5 +398,22 @@ describe('/api/crm', () => {
     newContact()
     await call({ contact: { email: TEST_EMAIL, listIds: [43, 42, 18] } })
     expect(vi.mocked(upsertContact).mock.calls[0][0].listIds).toEqual([43])
+  })
+})
+
+describe('Meta dal server', () => {
+  const invio = (consent: unknown) => ({
+    contact: { email: TEST_EMAIL, attributes: {}, listIds: [] },
+    event: { event_name: 'submit_brochure_form', event_properties: {} },
+    event_id: 'abcd-1234-efgh',
+    consent,
+  })
+  it('parte solo con il consenso dato in questo invio', async () => {
+    vi.mocked(sendCapiEvent).mockClear()
+    vi.mocked(getContact).mockResolvedValue({ attributes: { CONSENSO_PROFILAZIONE: true } } as never)
+    await call(invio({ profilazione: false }))
+    expect(sendCapiEvent).not.toHaveBeenCalled()
+    await call(invio({ profilazione: true }))
+    expect(sendCapiEvent).toHaveBeenCalledOnce()
   })
 })
