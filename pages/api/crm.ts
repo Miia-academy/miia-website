@@ -121,7 +121,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!(error instanceof BrevoError && error.status === 400)) throw error
       console.error('[CRM] Attributi rifiutati da Brevo, salvo i dati essenziali:', error.message)
       const essentials: Record<string, unknown> = {}
-      for (const key of ['NOME', 'COGNOME', 'SMS', 'ORIGINE_CONTATTO_DATA', 'CONSENSO_PROFILAZIONE', 'CONSENSO_PROFILAZIONE_DATA']) {
+      for (const key of ['NOME', 'COGNOME', 'SMS', 'ORIGINE_CONTATTO_DATA', 'CONSENSO_PROFILAZIONE', 'CONSENSO_PROFILAZIONE_DATA', 'CONSENSO_META', 'CONSENSO_META_DATA']) {
         if (attributes[key] !== undefined) essentials[key] = attributes[key]
       }
       await upsertContact({ email, attributes: essentials, listIds })
@@ -154,8 +154,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })
     }
 
-    // Meta dal server, solo con il consenso dato in questo invio
-    if (eventName && consentAttributes.CONSENSO_PROFILAZIONE === true) {
+    // Meta dal server, solo con un consenso dato in questo invio: la casella Meta per
+    // email e telefono, i cookie di marketing per i codici del pixel e del clic
+    const contatti = consentAttributes.CONSENSO_META === true
+    const marketing = consentAttributes.CONSENSO_PROFILAZIONE === true
+    if (eventName && (contatti || marketing)) {
       const last = (source as { last?: { click_id?: unknown } } | undefined)?.last
       await sendCapiEvent({
         eventName,
@@ -164,9 +167,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         phone: attributes.SMS,
         page,
         course: eventProperties.corso,
-        clickId: last?.click_id,
-        fbp: req.cookies?._fbp,
-        fbc: req.cookies?._fbc,
+        contatti,
+        clickId: marketing ? last?.click_id : undefined,
+        fbp: marketing ? req.cookies?._fbp : undefined,
+        fbc: marketing ? req.cookies?._fbc : undefined,
         userAgent: req.headers?.['user-agent'],
       })
     }

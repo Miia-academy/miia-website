@@ -20,6 +20,7 @@ import {
   acceptAllCookies,
   COOKIE_POLICY_URL,
   hasConsent,
+  META_CONSENT_TEXT,
   needsCookieConsent,
   PURPOSE,
   SITE_COOKIES_URL,
@@ -291,7 +292,8 @@ export async function inviaModulo(
   form: ExtendedFormBlok,
   newData: FormData,
   globalEvents: ProcessedEvent[],
-  cookieConsent: boolean
+  cookieConsent: boolean,
+  metaConsent = false
 ): Promise<{ ok: true; returning: boolean } | { ok: false; error: string }> {
   // Consenso dato con la casella del modulo: lo registra Iubenda, come dal banner.
   if (cookieConsent && acceptAllCookies()) {
@@ -339,7 +341,8 @@ export async function inviaModulo(
     // Consenso a profilazione e marketing (anche social): la casella del modulo o la
     // finalità 5 già accettata nel banner. Il server lo salva sul contatto Brevo
     // solo quando è dato, mai come "no".
-    consent: { profilazione: profilingConsent(cookieConsent) },
+    // Email e telefono a Meta: solo con la casella dedicata.
+    consent: { profilazione: profilingConsent(cookieConsent), meta: metaConsent },
   }
 
   try {
@@ -459,6 +462,7 @@ export default function Form({
   // Casella facoltativa per i cookie: compare solo se non sono già accettati.
   const [askCookies, setAskCookies] = useState(false)
   const [cookieConsent, setCookieConsent] = useState(false)
+  const [metaConsent, setMetaConsent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [state, setState] = useState<FormStates>('close')
   const [message, setMessage] = useState<{ title: string; body: string } | null>(
@@ -527,7 +531,7 @@ export default function Form({
     setState('send')
     setError(null)
 
-    const esito = await inviaModulo(form, newData, globalEvents, askCookies && cookieConsent)
+    const esito = await inviaModulo(form, newData, globalEvents, askCookies && cookieConsent, metaConsent)
     if (esito.ok) {
       setMessage({
         title: parseText(titles[esito.returning ? 'user' : 'new'], newData),
@@ -552,6 +556,7 @@ export default function Form({
     setError(null)
     setAgreement(!form.terms)
     setCookieConsent(false)
+    setMetaConsent(false)
     setState('close')
   }, [form.terms, handleClear])
 
@@ -688,6 +693,17 @@ export default function Form({
                     quando vuoi.
                   </p>
                 </div>
+              </div>
+            )}
+
+            {state !== 'done' && (
+              <div className="mt-2 flex items-start gap-2 text-sm">
+                <Checkbox
+                  aria-label="Consenso a condividere email e telefono con Meta"
+                  isSelected={metaConsent}
+                  onValueChange={setMetaConsent}
+                />
+                <p className="text-xs">{META_CONSENT_TEXT}</p>
               </div>
             )}
 

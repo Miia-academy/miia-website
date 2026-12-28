@@ -98,6 +98,9 @@ const PROTECTED_ATTRIBUTES = new Set([
   // Consenso a profilazione e marketing: lo scrive solo il server, da sanitizeConsent
   'CONSENSO_PROFILAZIONE',
   'CONSENSO_PROFILAZIONE_DATA',
+  // Email e telefono condivisi con Meta: casella dedicata, anche questa solo dal server
+  'CONSENSO_META',
+  'CONSENSO_META_DATA',
   // Testo libero della richiesta informazioni: va solo nell'email a info@, non sul contatto
   'MESSAGE',
   'MESSAGGIO',
@@ -342,8 +345,10 @@ export function attributionEventProperties(raw: unknown): Record<string, string>
  */
 export function sanitizeConsent(raw: unknown, date: string): Record<string, boolean | string> {
   const consent = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  if (consent.profilazione !== true) return {}
-  return { CONSENSO_PROFILAZIONE: true, CONSENSO_PROFILAZIONE_DATA: date }
+  return {
+    ...(consent.profilazione === true ? { CONSENSO_PROFILAZIONE: true, CONSENSO_PROFILAZIONE_DATA: date } : {}),
+    ...(consent.meta === true ? { CONSENSO_META: true, CONSENSO_META_DATA: date } : {}),
+  }
 }
 
 /**
