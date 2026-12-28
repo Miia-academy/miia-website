@@ -55,6 +55,7 @@ test('Modulo di una pagina corso: provenienza della visita e casella cookie', as
 
   // Sull'anteprima Iubenda non ricorda il consenso: la casella facoltativa deve comparire.
   await expect(page.getByRole('dialog').getByText('Accetto anche i cookie facoltativi')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Consenso a condividere email e telefono con Meta' })).not.toBeChecked()
 
   await compilaEInvia(page, testInfo, 'Modulo pagina corso')
   await aspettaInvio(page, inviati)
