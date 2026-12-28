@@ -5,6 +5,8 @@ import Meta from '@components/meta'
 import StructuredData from '@components/structured-data'
 import { BlockVisibility } from '@components/block-visibility'
 import Nav from '@components/nav'
+import BrochureBar from '@components/brochure-bar'
+import { hasBrochureBar } from '@modules/brochure-bar'
 import SlotBanner from '@components/banners/slotBanner'
 import { BANNER } from '@config/tracking'
 import { useRouter } from 'next/router'
@@ -23,7 +25,8 @@ export default function Page({ blok, locations = [] }: PageComponentProps) {
   const { creative } = useContext(CoverContext)
   // Creatività: solo la Copertina, senza il resto della pagina
   const body = (blok.body || []).filter((bodyBlok: any) => !creative || bodyBlok.component === 'cover')
-  const home = visiblePath(router.asPath) === '/'
+  const path = visiblePath(router.asPath)
+  const home = path === '/'
   const singleSection = body.length === 1
 
   // Type narrowing per risolvere in modo sicuro le relazioni in Strict Mode
@@ -60,6 +63,8 @@ export default function Page({ blok, locations = [] }: PageComponentProps) {
       </main>
 
       {footerContent && !creative && <Nav parent="footer" blok={footerContent} />}
+
+      {!creative && hasBrochureBar(path) && <BrochureBar blocks={body} />}
     </div>
   )
 }
