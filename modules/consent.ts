@@ -59,6 +59,11 @@ export function needsCookieConsent(): boolean {
   return !hasConsent(PURPOSE.measurement) || !hasConsent(PURPOSE.marketing)
 }
 
+let dalModulo = false
+
+/** Vero se in questa visita il consenso è arrivato dalla casella di un modulo, non dal banner. */
+export const scelteDalModulo = () => dalModulo
+
 /**
  * Registra in Iubenda l'accettazione di tutti i cookie facoltativi, come il
  * pulsante "Accetta" del banner. Iubenda salva la prova del consenso e GTM
@@ -68,6 +73,7 @@ export function needsCookieConsent(): boolean {
 export function acceptAllCookies(): boolean {
   const api = typeof window !== 'undefined' ? window._iub?.cs?.api : undefined
   if (!api) return false
+  dalModulo = true
   if (typeof api.acceptAll === 'function') {
     api.acceptAll()
     return true

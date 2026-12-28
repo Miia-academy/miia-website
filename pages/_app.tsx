@@ -17,6 +17,7 @@ import { useRouter } from 'next/router'
 import { captureAttribution, refreshAttributionStorage } from '@modules/attribution'
 import { debugProfiloAttivo, inviaRiassunto, tracciaPagina } from '@modules/tracking'
 import DebugProfilo from '@components/debugProfilo'
+import { avviaContatore } from '@modules/contatore'
 import { pulisciEventoAnalytics } from '@modules/web-analytics'
 import SiteBanner from '@components/banners/siteBanner'
 
@@ -115,6 +116,10 @@ export default function App({ Component, pageProps }: AppProps) {
       window.removeEventListener('pagehide', refreshAttributionStorage)
     }
   }, [router.events])
+
+  // Contatore anonimo: arrivo da una campagna e scelta nel banner cookie (dopo captureAttribution).
+  const bare = !!pageProps.bare
+  useEffect(() => (bare ? undefined : avviaContatore()), [bare])
 
   // Profilo di interesse: pagine viste e lette, solo con il consenso marketing.
   // Il riassunto parte verso il cookie quando la persona chiude o cambia scheda.
