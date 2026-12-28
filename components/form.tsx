@@ -10,6 +10,7 @@ import { compiler } from 'markdown-to-jsx'
 import { Typography } from './typography'
 import { tv } from 'tailwind-variants'
 import { sendGTMEvent } from '@next/third-parties/google'
+import { FORM_ATTRIBUTE } from '@modules/brochure-bar'
 import { isStoryResolved } from '@modules/relations'
 import { useDataContext } from '@modules/context'
 import type { ProcessedEvent } from '@modules/cache'
@@ -549,6 +550,7 @@ export default function Form({
         variant={variant || 'solid'}
         className={button()}
         onPress={() => setState('open')}
+        {...{ [FORM_ATTRIBUTE]: blok._uid }}
         {...storyblokEditable(blok as any)}
       >
         {form.label || 'Compila il modulo'}

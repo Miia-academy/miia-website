@@ -308,6 +308,8 @@ export interface Page {
   header?: ISbStoryData<Nav> | string;
   footer?: ISbStoryData<Nav> | string;
   body?: (Cover | Section | Carousel | Map | Aside | Grid)[];
+  brochure_bar?: boolean;
+  brochure_text?: string;
   component: "page";
   _uid: string;
   [k: string]: unknown;
