@@ -3,34 +3,48 @@ import { normalizeTracking } from '@modules/brevo-events'
 import { isStoryResolved } from '@modules/relations'
 
 /**
- * Pagine che sul telefono tengono "Richiedi la brochure" fisso in basso, come la
- * barra delle pagine corso. Servono qui le pagine di presentazione usate dalle
- * campagne, dove il primo pulsante della brochure arriva dopo due schermate.
+ * Barra brochure fissa in basso, solo sul telefono. Si accende dalle
+ * impostazioni della pagina in Storyblok ("Mostra la barra brochure") e mostra
+ * il pulsante del modulo brochure più vicino a quello che si sta leggendo.
  */
-export const BROCHURE_BAR_PAGES = ['/corsi/interior-design']
 
-export function hasBrochureBar(path: string): boolean {
-  return BROCHURE_BAR_PAGES.includes(path.split(/[?#]/)[0].replace(/\/+$/, ''))
-}
+/** Attributo dei pulsanti dei moduli, con cui la barra li ritrova nella pagina. */
+export const FORM_ATTRIBUTE = 'data-form'
 
-/** Cosa si trova nella brochure, scritto sopra il pulsante della barra. */
-export const BROCHURE_CONTENTS = 'Programma, frequenza e retta del corso'
-
-/** Il primo modulo brochure della pagina, nell'ordine in cui si legge. */
-export function firstBrochureForm(blocks: unknown): ExtendedFormBlok | null {
-  if (Array.isArray(blocks)) {
-    for (const block of blocks) {
-      const found = firstBrochureForm(block)
-      if (found) return found
-    }
-    return null
-  }
-  if (!blocks || typeof blocks !== 'object') return null
+/** I moduli brochure della pagina, nell'ordine in cui si leggono. */
+export function brochureForms(blocks: unknown): ExtendedFormBlok[] {
+  if (Array.isArray(blocks)) return blocks.flatMap(brochureForms)
+  if (!blocks || typeof blocks !== 'object') return []
   const block = blocks as Record<string, unknown>
   if (block.component === 'form') {
     const form = block as unknown as ExtendedFormBlok
     const alias = isStoryResolved<ExtendedFormBlok>(form.alias) ? form.alias.content : null
-    return normalizeTracking(form.tracking || alias?.tracking) === 'brochure' ? form : null
+    return normalizeTracking(form.tracking || alias?.tracking) === 'brochure' ? [form] : []
   }
-  return firstBrochureForm(Object.values(block).filter(Array.isArray))
+  return brochureForms(Object.values(block).filter(Array.isArray))
+}
+
+/** Dove sta sullo schermo il pulsante di un modulo (distanze dal bordo alto della finestra). */
+export interface FormPosition {
+  uid: string
+  top: number
+  bottom: number
+}
+
+/**
+ * Il modulo più vicino al centro dello schermo e se il suo pulsante, o quello di
+ * un altro modulo brochure, si vede già: in quel caso la barra si nasconde.
+ */
+export function nearestForm(positions: FormPosition[], height: number): { uid: string | null; visible: boolean } {
+  const middle = height / 2
+  let uid: string | null = null
+  let best = Infinity
+  for (const position of positions) {
+    const distance = Math.abs((position.top + position.bottom) / 2 - middle)
+    if (distance < best) {
+      best = distance
+      uid = position.uid
+    }
+  }
+  return { uid, visible: positions.some(({ top, bottom }) => top >= 0 && bottom <= height) }
 }

@@ -6,7 +6,6 @@ import StructuredData from '@components/structured-data'
 import { BlockVisibility } from '@components/block-visibility'
 import Nav from '@components/nav'
 import BrochureBar from '@components/brochure-bar'
-import { hasBrochureBar } from '@modules/brochure-bar'
 import SlotBanner from '@components/banners/slotBanner'
 import { BANNER } from '@config/tracking'
 import { useRouter } from 'next/router'
@@ -64,7 +63,7 @@ export default function Page({ blok, locations = [] }: PageComponentProps) {
 
       {footerContent && !creative && <Nav parent="footer" blok={footerContent} />}
 
-      {!creative && hasBrochureBar(path) && <BrochureBar blocks={body} />}
+      {!creative && blok.brochure_bar && <BrochureBar blocks={body} text={blok.brochure_text} />}
     </div>
   )
 }
