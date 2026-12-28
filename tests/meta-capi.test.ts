@@ -8,8 +8,13 @@ const sha = (v: string) => createHash('sha256').update(v).digest('hex')
 afterEach(() => vi.unstubAllEnvs())
 
 describe('Conversions API', () => {
+  it('finché sono sospesi, non manda email e telefono nemmeno cifrati', () => {
+    const event = buildCapiEvent({ ...base, phone: '333 1234567', fbp: 'fb.1.1.1' })!
+    expect(event.user_data).toEqual({ fbp: 'fb.1.1.1' })
+    expect(buildCapiEvent({ ...base, phone: '333 1234567' })).toBeNull()
+  })
   it('manda email e telefono solo cifrati, con lo stesso codice del pixel', () => {
-    const event = buildCapiEvent({ ...base, phone: '333 1234567', clickId: 'fbclid:abc', page: '/corsi/x' }, 1000000)!
+    const event = buildCapiEvent({ ...base, phone: '333 1234567', clickId: 'fbclid:abc', page: '/corsi/x' }, 1000000, true)!
     expect(event).toMatchObject({
       event_name: 'Lead',
       event_id: base.eventId,
@@ -35,10 +40,10 @@ describe('Conversions API', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.stubEnv('META_ACCESS_TOKEN', 'x')
     vi.stubEnv('VERCEL_ENV', 'preview')
-    expect(await sendCapiEvent(base)).toBe(false)
+    expect(await sendCapiEvent({ ...base, fbp: 'fb.1.1.1' })).toBe(false)
     expect(fetchMock).not.toHaveBeenCalled()
     vi.stubEnv('VERCEL_ENV', 'production')
-    expect(await sendCapiEvent(base)).toBe(false)
+    expect(await sendCapiEvent({ ...base, fbp: 'fb.1.1.1' })).toBe(false)
     expect(fetchMock).toHaveBeenCalledOnce()
     globalThis.fetch = original
   })
