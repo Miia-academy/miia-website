@@ -147,7 +147,8 @@ export function buildEvent(
       )
       opendayEvent = findOpendayByDate(globalEvents, directDate.toISOString())
     }
-  } else if (selectedArea) {
+  } else if (selectedArea && normalizeTracking(tracking) !== 'teacher') {
+    // Una candidatura docente ha un'area ma non va invitata all'open day
     const areaKeywordsMap: Record<string, string[]> = {
       interior: ['interior', 'interni'],
       interni: ['interior', 'interni'],

@@ -10,6 +10,8 @@ export const EVENTS = {
   brochure: 'submit_brochure_form',
   news: 'submit_news_form',
   info: 'submit_info_form',
+  /** Candidatura di un docente (pagina /docenti, modulo moduli/candidatura-docente). */
+  teacher: 'submit_teacher_form',
   openday: 'submit_openday_form',
   presence: 'submit_presence_form',
   answer: 'submit_answer_form',

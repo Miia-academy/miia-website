@@ -99,6 +99,7 @@ describe('evento leggero', () => {
     ['open_day', 'submit_openday_form'],
     ['openday', 'submit_openday_form'],
     ['news', 'submit_news_form'],
+    ['teacher', 'submit_teacher_form'],
   ])('tracking %s → %s', (tracking, name) => {
     expect(buildEvent({ email: campo('test@miia.it') }, [], tracking).event_name).toBe(name)
   })
@@ -130,5 +131,11 @@ describe('data dell’open day sul contatto', () => {
       expect(event.event_properties.openday_data).toBe('16 novembre 2026')
       expect(opendayAttributes(event.event_properties, tracking)).toEqual({})
     }
+  })
+
+  it('la candidatura docente porta l’area ma nessun open day', () => {
+    const event = buildEvent({ email: campo('test@miia.it'), interesse_area: campo(['interior']) }, EVENTI, 'teacher')
+    expect(event.event_name).toBe('submit_teacher_form')
+    expect(event.event_properties).toEqual({ area: 'interior' })
   })
 })
