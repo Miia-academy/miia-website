@@ -241,6 +241,7 @@ describe('modifiche Storyblok al passaggio a main', () => {
       'project',
       'recruit',
       'partnership',
+      'teacher',
     ])
     expect(aside.schema.forms.component_whitelist).toEqual(['form', 'action'])
     expect(migrateSchemas(form, aside)).toEqual([])
