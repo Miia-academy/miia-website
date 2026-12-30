@@ -55,7 +55,7 @@ export interface Finding {
 }
 
 /** Tracking values the site knows after the switch (see @modules/brevo-events). */
-export const TRACKING_VALUES = ['brochure', 'news', 'info', 'openday', 'project', 'recruit', 'partnership']
+export const TRACKING_VALUES = ['brochure', 'news', 'info', 'openday', 'project', 'recruit', 'partnership', 'teacher']
 
 // Field ids that are not contact attributes: the identifier and the bot trap.
 const NOT_ATTRIBUTES = new Set(['email', 'validation'])
@@ -277,7 +277,7 @@ export const FIELD_RENAMES: Record<string, string> = {
 }
 
 // Forms about other things (requests, projects, jobs, companies, enrollment request) keep their fields
-const OTHER_TRACKING = new Set(['info', 'project', 'recruit', 'partnership', 'enroll'])
+const OTHER_TRACKING = new Set(['info', 'project', 'recruit', 'partnership', 'teacher', 'enroll'])
 
 // Fields that told the area and the course before: they become interesse_area and interesse_corso
 const COURSE_FIELDS = ['interesse_area', 'interesse_corso', 'collegamento_materiale', 'area', 'programma']
@@ -499,6 +499,7 @@ export function migrateSchemas(form: { schema: Record<string, any> }, aside: { s
       project: 'Progetto',
       recruit: 'Assunzione',
       partnership: 'Collaborazione',
+      teacher: 'Candidatura docente',
     }
     const before = tracking.options.map((o: { value: string }) => o.value).join(',')
     tracking.options = TRACKING_VALUES.map((value) => {
