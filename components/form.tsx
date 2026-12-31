@@ -52,6 +52,8 @@ const dateFormat = {
 }
 
 export type ExtendedFormBlok = FormBlok & {
+  // "Pulsante vuoto" in Storyblok: solo contorno, del colore del testo
+  outline?: boolean
   action?: string
   endpoint?: string
 }
@@ -567,9 +569,9 @@ export default function Form({
     <>
       <Button
         size="md"
-        color="primary"
-        variant={variant || 'solid'}
-        className={button()}
+        color={blok.outline ? 'default' : 'primary'}
+        variant={blok.outline ? 'bordered' : variant || 'solid'}
+        className={button({ class: blok.outline ? 'border-foreground text-foreground' : undefined })}
         onPress={() => setState('open')}
         {...{ [FORM_ATTRIBUTE]: blok._uid }}
         {...storyblokEditable(blok as any)}

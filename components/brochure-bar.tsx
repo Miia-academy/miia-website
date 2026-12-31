@@ -60,7 +60,7 @@ export default function BrochureBar({ blocks, text }: BrochureBarProps) {
         {/* Tutti i moduli restano montati: cambiare pulsante non chiude un modulo aperto */}
         {forms.map((form) => (
           <div key={form._uid} className={form._uid === shown ? undefined : 'hidden'}>
-            <StoryblokComponent blok={form} />
+            <StoryblokComponent blok={{ ...form, outline: false }} />
           </div>
         ))}
       </div>
